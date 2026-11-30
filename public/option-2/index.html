@@ -29,7 +29,7 @@ input[type=range]{accent-color:#B31942}
 .ltc-wheel{transform-box:fill-box;transform-origin:center;animation:ltcRoll .7s linear infinite}
 @media (max-width: 900px){.ltc-contact{display:none !important}.ltc-navcontact{display:block !important}.ltc-burger{display:flex !important}header>div:not(.ltc-prog){column-gap:12px !important;padding:10px 16px !important}header img{height:46px !important}.ltc-nav{display:none !important;order:3;width:100%;flex-direction:column;align-items:stretch !important;gap:0 !important;padding:6px 0 4px;border-top:1px solid #DCE1E8}header[data-menu="true"] .ltc-nav{display:flex !important}.ltc-nav a{padding:13px 4px;border-bottom:1px solid #EEF1F5;font-size:18px}.ltc-nav a:last-child{border-bottom:0}header[data-menu="true"] .ltc-b2{opacity:0}header[data-menu="true"] .ltc-b1{transform:translateY(5px) rotate(45deg);transform-origin:12px 7px}header[data-menu="true"] .ltc-b3{transform:translateY(-5px) rotate(-45deg);transform-origin:12px 17px}.ltc-b1,.ltc-b2,.ltc-b3{transition:transform .2s,opacity .2s}}
 @media (hover: hover) and (pointer: fine){.ltc-textus{display:none !important}}
-@media (max-width: 640px){.ltc-swipe{display:flex !important;gap:14px !important;margin:12px -24px 0 !important;padding:6px 24px 26px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 24px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.ltc-swipe::-webkit-scrollbar{display:none}.ltc-swipe>*{flex:0 0 76%;max-width:300px;scroll-snap-align:start}.ltc-swipe-hint{display:block !important}.ltc-eyebrow{font-size:11px !important;letter-spacing:0.1em !important;top:-14px !important;left:14px !important;padding:0 6px !important}.ltc-tile{font-size:8px !important;border-radius:3px !important}}
+@media (max-width: 640px){#tools .ltc-tools-all,#tools .ltc-tool-filters{display:none !important}#tools .ltc-rows{display:block !important}.ltc-swipe{display:flex !important;gap:14px !important;margin:12px -24px 0 !important;padding:6px 24px 26px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 24px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.ltc-swipe::-webkit-scrollbar{display:none}.ltc-swipe>*{flex:0 0 76%;max-width:300px;scroll-snap-align:start}.ltc-swipe-hint{display:block !important}.ltc-eyebrow{font-size:11px !important;letter-spacing:0.1em !important;top:-14px !important;left:14px !important;padding:0 6px !important}.ltc-tile{font-size:8px !important;border-radius:3px !important}}
 @media (prefers-reduced-motion: reduce){.ltc-anim,.ltc-wheel,.ltc2-marq,.ltc2-spin{animation:none !important}html{scroll-behavior:auto}}
 .ltc-st{cursor:pointer;transition:fill 180ms ease, filter 180ms ease}.ltc-st:hover{filter:brightness(1.15)}.ltc-st:focus{outline:none}.ltc-st:focus-visible{stroke:#F2C94C;stroke-width:3}
 .ltc-co:hover rect{filter:brightness(1.15)}
@@ -238,14 +238,14 @@ input[type=range]{accent-color:#B31942}
       <h2 style="margin: 10px 0 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: clamp(28px, 3.4vw, 44px); line-height: 0.98; text-transform: uppercase">Practical Tools. <span style="color: #0A35C8">Powerful</span> <span style="color: #B31942">Connections.</span></h2>
       <p style="margin: 14px 0 0; font-size: 17px; line-height: 1.6; color: #3B4658">Built for our own crews. Now on your crew's truck and your dealer's shelf.</p>
     </div>
-    <div role="group" aria-label="Filter tools" style="display: flex; flex-wrap: wrap; gap: 8px">
+    <div class="ltc-tool-filters" role="group" aria-label="Filter tools" style="display: flex; flex-wrap: wrap; gap: 8px">
       <sc-for list="{{toolFilters}}" as="f" hint-placeholder-count="4">
         <button type="button" onClick="{{f.pick}}" aria-pressed="{{f.pressed}}" style="min-height: 44px; padding: 0 14px; border-radius: 22px; border: 3px solid {{f.border}}; background: {{f.bg}}; color: {{f.fg}}; cursor: pointer; font-size: 14px; font-weight: 600">{{f.label}}</button>
       </sc-for>
     </div>
   </div>
-  <p class="ltc-swipe-hint" aria-hidden="true" style="display: none; margin: 22px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #4A5568">Swipe To See All {{toolCount}} <span style="color: #B31942">→</span></p>
-  <div class="ltc-swipe" role="region" aria-label="Tools" tabindex="0" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; margin-top: 36px">
+  <p class="ltc-swipe-hint ltc-tools-all" aria-hidden="true" style="display: none; margin: 22px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #4A5568">Swipe To See All {{toolCount}} <span style="color: #B31942">→</span></p>
+  <div class="ltc-swipe ltc-tools-all" role="region" aria-label="Tools" tabindex="0" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; margin-top: 36px">
     <sc-for list="{{tools}}" as="item" hint-placeholder-count="10">
       <article style="display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #DCE3F7; border-radius: 20px; box-shadow: 0 12px 30px rgba(7,26,82,0.10); overflow: hidden">
         <button type="button" onClick="{{item.open}}" aria-label="See details for {{item.name}}" style="display: block; padding: 0; border: 0; background: #E6EAF0; cursor: pointer">
@@ -267,6 +267,40 @@ input[type=range]{accent-color:#B31942}
           </sc-if>
         </div>
       </article>
+    </sc-for>
+  </div>
+  <div class="ltc-rows" style="display: none">
+    <sc-for list="{{toolRows}}" as="row" hint-placeholder-count="3">
+      <div style="margin-top: 30px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+          <h3 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: 22px; line-height: 1; text-transform: uppercase; color: #071A52">{{row.label}}</h3>
+          <span aria-hidden="true" style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #4A5568">{{row.hint}}</span>
+        </div>
+        <div class="ltc-swipe" role="region" aria-label="{{row.label}}" tabindex="0" style="display: flex; gap: 14px; margin-top: 4px">
+          <sc-for list="{{row.items}}" as="item" hint-placeholder-count="4">
+            <article style="display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #DCE3F7; border-radius: 20px; box-shadow: 0 12px 30px rgba(7,26,82,0.10); overflow: hidden">
+              <button type="button" onClick="{{item.open}}" aria-label="See details for {{item.name}}" style="display: block; padding: 0; border: 0; background: #E6EAF0; cursor: pointer">
+                <img src="{{item.img}}" alt="{{item.name}}" style="width: 100%; aspect-ratio: 1 / 1; object-fit: contain; display: block">
+              </button>
+              <div style="height: 4px; background: {{item.stripe}}"></div>
+              <div style="padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1">
+                <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #B31942">{{item.tag}}</div>
+                <h3 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: 20px; line-height: 1; text-transform: uppercase">{{item.name}}</h3>
+                <div style="margin-top: auto; padding-top: 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px">
+                  <span style="font-family: Poppins, sans-serif; font-weight: 800; font-size: 21px; color: #0A35C8">{{item.priceText}}</span>
+                  <button type="button" onClick="{{item.open}}" style="background: transparent; border: 0; padding: 0; min-height: 32px; font-size: 14px; font-weight: 700; color: #0A35C8; cursor: pointer">Details +</button>
+                </div>
+                <sc-if value="{{item.isBuy}}" hint-placeholder-val="{{true}}">
+                  <button type="button" onClick="{{item.add}}" style="width: 100%; min-height: 46px; background: {{item.btnBg}}; color: {{item.btnFg}}; border: 1px solid #DCE3F7; border-radius: 12px; box-shadow: 0 12px 30px rgba(7,26,82,0.10); cursor: pointer; font-family: Poppins, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase">{{item.addLabel}}</button>
+                </sc-if>
+                <sc-if value="{{item.isQuote}}" hint-placeholder-val="{{false}}">
+                  <a href="#schedule" onClick="{{item.ask}}" style="display: flex; align-items: center; justify-content: center; min-height: 46px; background: #B31942; color: #FFFFFF; text-decoration: none; border-radius: 12px; border: 1px solid #DCE3F7; box-shadow: 0 12px 30px rgba(7,26,82,0.10); font-family: Poppins, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase">Ask For Pricing</a>
+                </sc-if>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </div>
     </sc-for>
   </div>
 </section>
@@ -1435,6 +1469,16 @@ class Component extends DCLogic {
     return out;
   }
   renderVals() {
+    function toolCard(p) {
+      var on = !!s.added[p.id], quote = p.price == null;
+      return Object.assign({}, p, {
+        img: p.img || CARD[p.id] || STRAP_IMG, stripe: p.group === 'trowel' ? '#0A35C8' : (p.group === 'bundle' ? '#B31942' : '#2F6DB5'),
+        priceText: p.soon ? 'Coming Soon' : (quote ? 'Call For Price' : money(p.price)), isBuy: !quote, isQuote: quote,
+        btnBg: on ? '#F2C94C' : '#0A35C8', btnFg: on ? '#071A52' : '#FFFFFF', addLabel: on ? 'Added — Add Another' : 'Add To Cart',
+        add: function () { self.add(p.id); }, open: function () { self.open('tool', p.id); },
+        ask: function () { self.setState({ buyer: 'tools', step: 1, note: 'Pricing for the ' + p.name + '.' }); }
+      });
+    }
     var s = this.state, self = this;
     var byId = {}; TOOLS.forEach(function (p) { byId[p.id] = p; });
     var m = MODELS.find(function (x) { return x.id === s.model; }) || MODELS[2];
@@ -1562,16 +1606,15 @@ class Component extends DCLogic {
       bookRetail: bookAs('retail'), bookEnterprise: bookAs('enterprise'), applyAmb: bookAs('ambassador'),
       toolFilters: [{ id: 'all', label: 'All Tools' }, { id: 'caddy', label: 'Tape Caddy' }, { id: 'trowel', label: 'Trowels & Strap' }, { id: 'bundle', label: 'Crew Kits' }].map(function (f) { return Object.assign({ label: f.label }, sel(f.id === s.toolFilter), { pick: function () { self.setState({ toolFilter: f.id }); var sw = document.querySelector('#tools .ltc-swipe'); if (sw) sw.scrollLeft = 0; } }); }),
       toolCount: TOOLS.filter(function (p) { return !p.hidden && (s.toolFilter === 'all' || p.group === s.toolFilter); }).length,
-      tools: TOOLS.filter(function (p) { return !p.hidden && (s.toolFilter === 'all' || p.group === s.toolFilter); }).map(function (p) {
-        var on = !!s.added[p.id], quote = p.price == null;
-        return Object.assign({}, p, {
-          img: p.img || CARD[p.id] || STRAP_IMG, stripe: p.group === 'trowel' ? '#0A35C8' : (p.group === 'bundle' ? '#B31942' : '#2F6DB5'),
-          priceText: p.soon ? 'Coming Soon' : (quote ? 'Call For Price' : money(p.price)), isBuy: !quote, isQuote: quote,
-          btnBg: on ? '#F2C94C' : '#0A35C8', btnFg: on ? '#071A52' : '#FFFFFF', addLabel: on ? 'Added — Add Another' : 'Add To Cart',
-          add: function () { self.add(p.id); }, open: function () { self.open('tool', p.id); },
-          ask: function () { self.setState({ buyer: 'tools', step: 1, note: 'Pricing for the ' + p.name + '.' }); }
-        });
-      }),
+      tools: TOOLS.filter(function (p) { return !p.hidden && (s.toolFilter === 'all' || p.group === s.toolFilter); }).map(toolCard),
+      toolRows: [
+        { label: 'Trowels', test: function (p) { return p.group === 'trowel' && p.id !== 'strap'; } },
+        { label: 'Caddies', test: function (p) { return p.group === 'caddy' || p.group === 'bundle'; } },
+        { label: 'Broadcast Strap', test: function (p) { return p.id === 'strap'; } }
+      ].map(function (r) {
+        var items = TOOLS.filter(function (p) { return !p.hidden && r.test(p); }).map(toolCard);
+        return { label: r.label, items: items, hint: items.length > 1 ? 'Swipe · ' + items.length + ' →' : '' };
+      }).filter(function (r) { return r.items.length; }),
       models: MODELS.map(function (x) { return Object.assign({}, x, sel(x.id === s.model), { pick: function () { self.setState({ model: x.id }); } }); }),
       model: Object.assign({}, m, { photo: '/assets/crop-' + m.id + '.webp', priceText: money(byId[m.id].price), addLabel: s.added[m.id] ? 'Added To Cart' : 'Add To Cart', add: function () { self.add(m.id); } }),
       tapeBottom: Math.max(4, Math.round(m.inches * 25)), lineMark: 96 + Math.max(4, Math.round(m.inches * 25)) - 7, toon: t,
