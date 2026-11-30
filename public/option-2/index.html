@@ -1398,7 +1398,7 @@ class Component extends DCLogic {
       selfCal.setState({ cal: null, calErr: false });
       if (!window.fetch) return selfCal.setState({ cal: [], calErr: true });
       var forBuyer = selfCal.state.buyer, mk = MEETING_FOR[forBuyer]; selfCal.calFor = forBuyer;
-      calFetch('/api/cal/website/slots?days=14' + (mk ? '&meeting=' + mk : '')).then(function (j) { if (selfCal.calFor !== forBuyer) return; selfCal.setState({ cal: (j.days || []).slice(0, 10), calErr: false, day: 0, slot: -1 }); }).catch(function () { if (selfCal.calFor !== forBuyer) return; selfCal.setState({ cal: [], calErr: true }); });
+      calFetch('/api/cal/website/slots?days=14' + (mk ? '&meeting=' + mk : '')).then(function (j) { if (selfCal.calFor !== forBuyer) return; selfCal.setState({ cal: (j.days || []).slice(0, 10), calMeeting: j.meeting || '', calErr: false, day: 0, slot: -1 }); }).catch(function () { if (selfCal.calFor !== forBuyer) return; selfCal.setState({ cal: [], calErr: true }); });
     };
     setTimeout(function () { selfCal.loadCal(); }, 0);
     this.state = { model: 'c4', env: 'all', prodCat: 'all', toolFilter: 'all', jd: -1, glob: 'ca', globOther: '', cart: 0, cartItems: cartLoad(), cartOpen: false, cartMsg: '', cartBusy: false, added: {}, kit: { lowboy: true, c2: false, c4: true, c6: true }, amb: 20, faq: 0, buyer: 'tools', note: '', day: 0, slot: -1, step: 1, cal: null, calErr: false, booking: false, bookErr: '', qi: 0, qa: {}, modal: null, mThumb: 0, hits: {}, lastHit: '', quote: [], ba: 50, sheets: {}, bSf: 2000, bMat: 3.5, bCrew: 3, bDays: 2, bRate: 45, bMark: 35, acad: 'all', wtb: 'CA', wtbSent: false, rev: 0, textOpen: false, salType: 'vet', salDone: false, role: 'Territory Representative', careerSent: false, ambOpen: false, ambSent: false, ambName: '', menuOpen: false };
@@ -1646,7 +1646,7 @@ class Component extends DCLogic {
         if (!v('name') || !v('email')) return self.setState({ bookErr: 'Please add your name and email.' });
         var tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) {}
         self.setState({ booking: true, bookErr: '' });
-        calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: MEETING_FOR[s.buyer] || '', start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: v('notes'), topic: buyer.label, timeZone: tz, website: v('website') }) })
+        calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.calMeeting || MEETING_FOR[s.buyer] || '', start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: v('notes'), topic: buyer.label, timeZone: tz, website: v('website') }) })
           .then(function () { self.setState({ booking: false, step: 3, booked: start }); self.loadCal(); })
           .catch(function (err) {
             var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || '');

@@ -491,7 +491,16 @@ async function route(req, res) {
     const target = await bookingTarget(slotRoute ? slotRoute[1] : searchParams.get("meeting"), !slotRoute);
     if (!target) return send(req, res, 404, { error: "Unknown meeting" });
     const days = Math.min(Math.max(Number(searchParams.get("days")) || 14, 1), 30);
-    return send(req, res, 200, { meeting: target.key, ...(await slotsFor(target.params, days)) });
+    let out = await slotsFor(target.params, days);
+    let used = target.key;
+    // Website: if a team meeting has no open times (e.g. no host availability yet), offer the
+    // Website Outreach calendar instead. The page books whichever meeting it was shown.
+    if (!slotRoute && target.meeting && !out.days.length) {
+      const fb = await bookingTarget(null, true);
+      out = await slotsFor(fb.params, days);
+      used = fb.key;
+    }
+    return send(req, res, 200, { meeting: used, ...out });
   }
 
   // Book it. Body: { start, name, email, phone?, company?, topic?, notes?, account?, meeting?, timeZone?, website? (honeypot) }
