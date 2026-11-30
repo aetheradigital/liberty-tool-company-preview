@@ -2090,6 +2090,20 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
 
 
 var MODE = 'portal';
+// Live booking: LTC team meetings in Cal.com through the LTC API (partner side only; admin calendar stays a demo until real logins)
+var LTC_API = window.LTC_API_BASE || 'https://ltc-api-z2o9.onrender.com';
+var PORTAL_MEETINGS = [
+  ['Account Review', 'account-review', 'Pricing, terms, what\u2019s selling.'],
+  ['Staff Training / Demo', 'staff-training', 'We show your team the tools.'],
+  ['Reorder Planning', 'reorder-planning', 'Plan stock for the season.'],
+  ['New Store Rollout', 'store-rollout', 'Displays and opening orders.'],
+  ['Onboarding & Portal Walkthrough', 'onboarding', 'Agreements, logins and your first order.'],
+  ['Order & Shipping Help', 'order-help', 'An order, ship date, tracking or a return.'],
+  ['Billing & Invoices', 'billing', 'Invoices, statements and payments.']
+];
+function meetingKey(name) { var m = PORTAL_MEETINGS.find(function (x) { return x[0] === name; }); return m ? m[1] : ''; }
+function ptTime(iso) { return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }); }
+function apiJson(path, opts) { return fetch(LTC_API + path, opts).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Request failed'); e.status = r.status; throw e; } return j; }); }); }
 var IMG = {
   lowboy: '/assets/crop-lowboy.webp', c2: '/assets/crop-c2.webp', c4: '/assets/crop-c4.webp', c6: '/assets/crop-c6.webp',
   cove: '/assets/crop-cove.webp', ddd: '/assets/crop-ddd.webp', triple: '/assets/crop-triple.webp', four: '/assets/crop-four.webp',
@@ -3049,7 +3063,7 @@ class Component extends DCLogic {
     function bDate(b) { if (b.date) return b.date; var m = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)/.exec(b.when || ''); if (!m) return ''; var want = DOW.indexOf(m[1]), x = new Date(now); for (var i = 1; i <= 7; i++) { x.setDate(x.getDate() + 1); if (x.getDay() === want) return ymd(x); } return ''; }
     function bTime(b) { return b.time || ((/· (.+?) PT/.exec(b.when || '') || [])[1]) || ''; }
     function tMin(t) { var m = /(\d+):(\d+) (AM|PM)/.exec(t || ''); return m ? (parseInt(m[1], 10) % 12 + (m[3] === 'PM' ? 12 : 0)) * 60 + parseInt(m[2], 10) : 0; }
-    var short = { 'Account Review': 'Review', 'Staff Training / Demo': 'Training', 'Reorder Planning': 'Reorder', 'New Store Rollout': 'Rollout' };
+    var short = { 'Account Review': 'Review', 'Staff Training / Demo': 'Training', 'Reorder Planning': 'Reorder', 'New Store Rollout': 'Rollout', 'Onboarding & Portal Walkthrough': 'Onboarding', 'Order & Shipping Help': 'Order Help', 'Billing & Invoices': 'Billing' };
     var first = new Date(days[0]); first.setHours(0, 0, 0, 0);
     var last = new Date(now); last.setHours(0, 0, 0, 0); last.setDate(last.getDate() + 90);
     var sel = s.bk.date ? new Date(s.bk.date) : days[s.bk.day];
@@ -3065,7 +3079,7 @@ class Component extends DCLogic {
     for (var i = 0; i < rows * 7; i++) {
       var x = new Date(start); x.setDate(start.getDate() + i); x.setHours(9, 0, 0, 0);
       var k = ymd(x), dz = new Date(x); dz.setHours(0, 0, 0, 0);
-      var off = x.getDay() === 0 || x.getDay() === 6 || dz < first || dz > last;
+      var off = x.getDay() === 0 || x.getDay() === 6 || dz < first || dz > last || (!!self._avail && !self._avail[k]);
       var list = (byDay[k] || []).slice().sort(function (p, q) { return tMin(bTime(p)) - tMin(bTime(q)); });
       var items = list.map(function (b) { return bTime(b).replace(':00', '').replace(' AM', 'a').replace(' PM', 'p') + ' ' + (short[b.type] || b.type) + (isAdmin ? ' · ' + ((ACCTS[b.acct] || {}).name || '') : ''); });
       cells.push({ num: x.getDate(), on: k === selKey ? 'true' : 'false', off: off, out: x.getMonth() !== mStart.getMonth() ? 'true' : 'false', today: k === todayKey ? 'true' : 'false',
@@ -3076,6 +3090,12 @@ class Component extends DCLogic {
     var shift = function (n) { return function () { var m = new Date(mStart.getFullYear(), mStart.getMonth() + n, 1); if (m < minMonth || m > maxMonth) return; self.setState({ calMonth: m.getTime() }); }; };
     return { sel: sel, selKey: selKey, taken: taken, ymd: ymd,
       view: { title: mStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), dow: DOW, cells: cells, prev: shift(-1), next: shift(1), noPrev: mStart <= minMonth, noNext: mStart >= maxMonth, legendMine: isAdmin ? 'Booked Meetings' : 'Your Meetings' } };
+  }
+  loadLive(key) {
+    var self = this; self._liveKey = key; self.setState({ live: { key: key, loading: true } });
+    if (!window.fetch) return self.setState({ live: { key: key, err: true } });
+    apiJson('/api/cal/meetings/' + key + '/slots?days=21').then(function (j) { if (self._liveKey !== key) return; self.setState({ live: { key: key, days: (j.days || []).slice(0, 15) }, bk: Object.assign({}, self.state.bk, { day: 0, date: null, time: '', iso: '' }), calMonth: null }); })
+      .catch(function () { if (self._liveKey !== key) return; self.setState({ live: { key: key, err: true } }); });
   }
   flash(t) { var self = this; this.setState({ toast: t }); setTimeout(function () { if (self.state.toast === t) self.setState({ toast: '' }); }, 2600); }
   acct() { return ACCTS[this.state.acct]; }
@@ -4388,6 +4408,11 @@ class Component extends DCLogic {
     var fileList = d.files.filter(function (x) { return (isAdmin || x.acct === 'all' || x.acct === s.acct) && (!s.folder || x.folder === s.folder); });
     var threadKey = isAdmin ? s.thread : s.acct;
     var days = []; var dd = today(); while (days.length < 6) { dd.setDate(dd.getDate() + 1); if (dd.getDay() > 0 && dd.getDay() < 6) days.push(new Date(dd)); }
+    var liveKey = !isAdmin ? meetingKey(s.bk.type) : '', liveSelf = this;
+    if (liveKey && s.view === 'book' && (!s.live || s.live.key !== liveKey) && !this._livePending) { this._livePending = true; setTimeout(function () { liveSelf._livePending = false; liveSelf.loadLive(liveKey); }, 0); }
+    var live = liveKey && s.live && s.live.key === liveKey && s.live.days ? s.live : null;
+    this._avail = null;
+    if (live && live.days.length) { days = live.days.map(function (x) { return new Date(x.date + 'T12:00:00'); }); this._avail = {}; live.days.forEach(function (x) { liveSelf._avail[x.date] = 1; }); }
     var bc = this.bookCal(d, s, isAdmin, days), calMode = s.calMode || (isAdmin ? 'calendar' : 'list');
     var fmtSz = function (n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB'; }, blobs = this._blobs || (this._blobs = {});
     var P = d.pricing;
@@ -4500,14 +4525,23 @@ class Component extends DCLogic {
       hasAtt: (s.att || []).length > 0,
       addAtt: function (e) { var fl = Array.prototype.slice.call(e.target.files || []); try { e.target.value = ''; } catch (x) {} if (!fl.length) return; var cur = (self.state.att || []).slice(), big = 0, over = 0; fl.forEach(function (f) { if (f.size > 25 * 1048576) { big++; return; } if (cur.length >= 5) { over++; return; } var id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); try { blobs[id] = URL.createObjectURL(f); } catch (x) {} cur.push({ id: id, name: f.name, size: f.size, type: f.type }); }); self.setState({ att: cur }); self.flash(big ? big + (big > 1 ? ' files are' : ' file is') + ' over 25 MB' : (over ? 'Up to 5 files per message' : (fl.length > 1 ? fl.length + ' files attached' : 'Attached ' + fl[0].name))); },
       send: function () { var at = (s.att || []); if (!s.draft.trim() && !at.length) return self.flash('Type a message or attach a file'); var d2 = JSON.parse(JSON.stringify(d)); d2.msgs[threadKey] = (d2.msgs[threadKey] || []).concat([{ from: isAdmin ? 'LTC Sales' : a.buyer.split(' · ')[0], mine: !isAdmin, when: fmtDate(today()), text: s.draft.trim(), att: at.map(function (f) { return { id: f.id, name: f.name, size: f.size, type: f.type }; }) }]); saveData(d2); self.setState({ data: d2, draft: '', att: [] }); if (at.length) self.flash('Sent with ' + at.length + (at.length > 1 ? ' attachments' : ' attachment')); },
-      bookTypes: [['Account Review', 'Pricing, terms, what’s selling.'], ['Staff Training / Demo', 'We show your team the tools.'], ['Reorder Planning', 'Plan stock for the season.'], ['New Store Rollout', 'Displays and opening orders.']].map(function (t) { return { name: t[0], desc: t[1], on: s.bk.type === t[0] ? 'true' : 'false', pick: function () { self.setState({ bk: Object.assign({}, s.bk, { type: t[0] }) }); } }; }),
+      bookTypes: (isAdmin ? [['Account Review', 'Pricing, terms, what’s selling.'], ['Staff Training / Demo', 'We show your team the tools.'], ['Reorder Planning', 'Plan stock for the season.'], ['New Store Rollout', 'Displays and opening orders.']] : PORTAL_MEETINGS.map(function (x) { return [x[0], x[2]]; })).map(function (t) { return { name: t[0], desc: t[1], on: s.bk.type === t[0] ? 'true' : 'false', pick: function () { self.setState({ bk: Object.assign({}, s.bk, { type: t[0] }) }); } }; }),
       calOn: calMode === 'calendar' ? 'true' : 'false', calListOn: calMode === 'list' ? 'true' : 'false', calOnB: calMode === 'calendar', calListOnB: calMode !== 'calendar',
       calCal: function () { self.setState({ calMode: 'calendar' }); }, calList: function () { self.setState({ calMode: 'list' }); },
       cal: bc.view,
       bookDays: days.map(function (x, i) { return { label: x.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), on: bc.ymd(x) === bc.selKey ? 'true' : 'false', pick: function () { self.setState({ bk: Object.assign({}, s.bk, { day: i, date: null, time: '' }), calMonth: null }); } }; }),
-      bookTimes: ['7:00 AM', '8:30 AM', '10:00 AM', '11:30 AM', '1:00 PM', '2:30 PM'].map(function (t) { var tk = bc.taken.indexOf(t) >= 0; return { label: t, on: s.bk.time === t ? 'true' : 'false', off: tk, aria: t + (tk ? ', already booked' : ''), pick: function () { self.setState({ bk: Object.assign({}, s.bk, { time: t }) }); } }; }),
-      bookHint: s.bk.time ? s.bk.type + ' · ' + bc.sel.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + ' at ' + s.bk.time + ' PT' : 'Pick a time for ' + bc.sel.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + '.',
-      confirmBook: function () { if (!s.bk.time) return self.flash('Pick a time first'); if (bc.taken.indexOf(s.bk.time) >= 0) return self.flash('That time is already booked'); var d2 = JSON.parse(JSON.stringify(d)); d2.books.push({ acct: isAdmin ? 'ent' : s.acct, type: s.bk.type, date: bc.selKey, time: s.bk.time, when: bc.sel.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + s.bk.time + ' PT' }); self.persist(d2); self.setState({ bk: Object.assign({}, s.bk, { time: '' }) }); self.flash('Booked. Calendar invite on its way.'); },
+      bookTimes: live ? ((live.days.find(function (x) { return x.date === bc.selKey; }) || { slots: [] }).slots.map(function (iso) { var t = ptTime(iso); return { label: t, on: s.bk.iso === iso ? 'true' : 'false', off: false, aria: t, pick: function () { self.setState({ bk: Object.assign({}, s.bk, { time: t, iso: iso }) }); } }; })) : ['7:00 AM', '8:30 AM', '10:00 AM', '11:30 AM', '1:00 PM', '2:30 PM'].map(function (t) { var tk = bc.taken.indexOf(t) >= 0; return { label: t, on: s.bk.time === t ? 'true' : 'false', off: tk, aria: t + (tk ? ', already booked' : ''), pick: function () { self.setState({ bk: Object.assign({}, s.bk, { time: t }) }); } }; }),
+      bookHint: (liveKey && s.live && s.live.key === liveKey && s.live.loading) ? 'Loading open times…' : (liveKey && s.live && s.live.key === liveKey && s.live.err) ? 'Live calendar unavailable right now. Text 239-744-8403 to set a time.' : (live && !live.days.length) ? 'No open times in the next three weeks. Text 239-744-8403.' : s.bkBusy ? 'Booking…' : s.bk.time ? s.bk.type + ' · ' + bc.sel.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + ' at ' + s.bk.time + ' PT' : 'Pick a time for ' + bc.sel.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + '.',
+      confirmBook: function () { if (!s.bk.time) return self.flash('Pick a time first');
+        if (live && s.bk.iso) {
+          if (s.bkBusy) return;
+          var who = self.me(), tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) {}
+          if (!who.email) return self.flash('Add your email in Profile first');
+          self.setState({ bkBusy: true });
+          return apiJson('/api/cal/meetings/' + liveKey + '/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ start: s.bk.iso, name: who.name, email: who.email, account: a.name, topic: s.bk.type, notes: 'Booked in the LTC partner portal (' + (who.role || 'Partner') + ').', timeZone: tz }) })
+            .then(function () { var d3 = JSON.parse(JSON.stringify(self.state.data)); d3.books.push({ acct: s.acct, type: s.bk.type, date: bc.selKey, time: s.bk.time, iso: s.bk.iso, when: bc.sel.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + s.bk.time + ' PT' }); self.persist(d3); self.setState({ bkBusy: false, bk: Object.assign({}, self.state.bk, { time: '', iso: '' }) }); self.flash('Booked. Confirmation email on its way.'); self.loadLive(liveKey); })
+            .catch(function (err) { var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || ''); self.setState({ bkBusy: false }); self.flash(taken ? 'That time was just taken. Pick another.' : 'Could not book online. Text 239-744-8403.'); if (taken) self.loadLive(liveKey); });
+        } if (bc.taken.indexOf(s.bk.time) >= 0) return self.flash('That time is already booked'); var d2 = JSON.parse(JSON.stringify(d)); d2.books.push({ acct: isAdmin ? 'ent' : s.acct, type: s.bk.type, date: bc.selKey, time: s.bk.time, when: bc.sel.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + s.bk.time + ' PT' }); self.persist(d2); self.setState({ bk: Object.assign({}, s.bk, { time: '' }) }); self.flash('Booked. Calendar invite on its way.'); },
       bookRows: d.books.filter(function (b) { return isAdmin || b.acct === s.acct; }).map(function (b) { return { type: b.type, when: b.when, acctName: (ACCTS[b.acct] || {}).name }; }),
       noBooks: d.books.filter(function (b) { return isAdmin || b.acct === s.acct; }).length === 0,
       priceColHead: a.model === 'tier' ? 'Tier 1 / 2 / 3' : 'Your Price',

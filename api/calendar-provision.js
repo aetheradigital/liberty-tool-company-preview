@@ -1,0 +1,188 @@
+// Creates LTC's Cal.com teams, meetings, workflows and webhook from calendar-blueprint.js.
+// Idempotent: anything that already exists (matched by slug or name) is left alone.
+//
+// Run on Render by setting CAL_PROVISION=check (report only) or CAL_PROVISION=apply,
+// then read the "[provision]" lines in the logs. Set it back to "off" afterwards.
+
+const BP = require("./calendar-blueprint");
+
+const V = {
+  eventTypes: "2026-06-12",
+  workflows: "2026-09-22",
+};
+
+// Some list endpoints accept ?take=, some reject unknown params; try with, then without.
+async function getList(cal, path, version) {
+  try {
+    return list(await cal(`${path}?take=250`, { version }));
+  } catch (e) {
+    if (e.status !== 400) throw e;
+    return list(await cal(path, { version }));
+  }
+}
+
+function list(data) {
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.data)) return data.data;
+  if (data && data.data && Array.isArray(data.data.items)) return data.data.items;
+  return [];
+}
+
+async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log = console.log } = {}) {
+  const apply = mode === "apply";
+  const report = { mode, teams: {}, meetings: {}, workflows: {}, webhook: null, errors: [] };
+  const fail = (what, e) => {
+    report.errors.push(`${what}: ${e.message}`);
+    log(`[provision] FAILED ${what}: ${e.message}`);
+  };
+
+  // Who is the key, and which org?
+  const me = (await cal("/me", {})).data || {};
+  const orgId = me.organizationId || (me.organization && me.organization.id);
+  log(`[provision] key owner: ${me.username || me.email} (user ${me.id}), org ${orgId || "NONE"}`);
+  if (!orgId) throw new Error("The API key's user is not in a Cal.com organization");
+  report.orgId = orgId;
+  report.userId = me.id;
+
+  // Teams
+  let teams;
+  try {
+    teams = await getList(cal, `/organizations/${orgId}/teams`);
+  } catch (e) {
+    throw new Error(`Can't list org teams (the key needs org owner/admin): ${e.message}`);
+  }
+  for (const t of BP.TEAMS) {
+    let team = teams.find((x) => x.slug === t.slug);
+    if (!team && apply) {
+      try {
+        team = (await cal(`/organizations/${orgId}/teams`, {
+          method: "POST",
+          body: { name: t.name, slug: t.slug, bio: t.bio, timeZone: BP.TZ, hideBookATeamMember: false },
+        })).data;
+        log(`[provision] created team ${t.slug} (${team.id})`);
+      } catch (e) {
+        fail(`team ${t.slug}`, e);
+      }
+    }
+    report.teams[t.key] = team ? { id: team.id, slug: t.slug, existed: !!teams.find((x) => x.slug === t.slug) } : { missing: true, slug: t.slug };
+  }
+
+  // Meetings (team event types)
+  const eventsByTeam = {};
+  for (const t of BP.TEAMS) {
+    const team = report.teams[t.key];
+    if (!team.id) continue;
+    try {
+      eventsByTeam[t.key] = await getList(cal, `/organizations/${orgId}/teams/${team.id}/event-types`, V.eventTypes);
+    } catch (e) {
+      eventsByTeam[t.key] = [];
+      fail(`list meetings for ${t.slug}`, e);
+    }
+  }
+  for (const m of BP.MEETINGS) {
+    const team = report.teams[m.team];
+    let ev = (eventsByTeam[m.team] || []).find((x) => x.slug === m.slug);
+    const existed = !!ev;
+    if (!ev && apply && team.id) {
+      try {
+        ev = (await cal(`/organizations/${orgId}/teams/${team.id}/event-types`, {
+          method: "POST",
+          version: V.eventTypes,
+          body: {
+            title: m.title,
+            slug: m.slug,
+            lengthInMinutes: m.length,
+            description: m.description,
+            schedulingType: "roundRobin",
+            assignAllTeamMembers: true,
+            hidden: !!m.hidden,
+            locations: m.locations,
+            ...BP.COMMON,
+          },
+        })).data;
+        if (Array.isArray(ev)) ev = ev[0];
+        log(`[provision] created meeting ${m.team}/${m.slug} (${ev.id})`);
+      } catch (e) {
+        fail(`meeting ${m.slug}`, e);
+      }
+    }
+    report.meetings[m.key] = ev ? { id: ev.id, team: m.team, slug: m.slug, existed, url: ev.bookingUrl } : { missing: true, team: m.team, slug: m.slug };
+  }
+
+  // Workflows (per team)
+  for (const t of BP.TEAMS) {
+    const team = report.teams[t.key];
+    const wanted = BP.WORKFLOWS[t.key] || [];
+    report.workflows[t.key] = {};
+    if (!team.id) continue;
+    let existing = [];
+    try {
+      existing = await getList(cal, `/organizations/${orgId}/teams/${team.id}/workflows`, V.workflows);
+    } catch (e) {
+      fail(`list workflows for ${t.slug}`, e);
+    }
+    const teamMeetingIds = BP.MEETINGS.filter((m) => m.team === t.key)
+      .map((m) => report.meetings[m.key] && report.meetings[m.key].id)
+      .filter(Boolean);
+    for (const w of wanted) {
+      const have = existing.find((x) => x.name === w.name);
+      if (have) {
+        report.workflows[t.key][w.name] = { id: have.id, existed: true };
+        continue;
+      }
+      const ids = w.eventKeys
+        ? w.eventKeys.map((k) => report.meetings[k] && report.meetings[k].id).filter(Boolean)
+        : teamMeetingIds;
+      if (!ids.length) {
+        report.workflows[t.key][w.name] = { missing: true, reason: "no meetings yet" };
+        continue;
+      }
+      if (!apply) {
+        report.workflows[t.key][w.name] = { missing: true };
+        continue;
+      }
+      try {
+        const body = {
+          name: w.name,
+          activation: { isActiveOnAllEventTypes: false, activeOnEventTypeIds: ids },
+          trigger: w.trigger,
+          steps: w.steps,
+        };
+        const made = (await cal(`/organizations/${orgId}/teams/${team.id}/workflows`, { method: "POST", version: V.workflows, body })).data;
+        report.workflows[t.key][w.name] = { id: made && made.id };
+        log(`[provision] created workflow ${t.slug}: ${w.name}`);
+      } catch (e) {
+        report.workflows[t.key][w.name] = { failed: e.message };
+        fail(`workflow ${t.slug}: ${w.name}`, e);
+      }
+    }
+  }
+
+  // Booking webhook -> ltc-api
+  if (webhookUrl) {
+    try {
+      const hooks = await getList(cal, `/organizations/${orgId}/webhooks`);
+      const have = hooks.find((h) => h.subscriberUrl === webhookUrl);
+      if (have) report.webhook = { id: have.id, existed: true };
+      else if (apply) {
+        const made = (await cal(`/organizations/${orgId}/webhooks`, {
+          method: "POST",
+          body: { active: true, subscriberUrl: webhookUrl, triggers: BP.WEBHOOK_TRIGGERS, ...(webhookSecret ? { secret: webhookSecret } : {}) },
+        })).data;
+        report.webhook = { id: made && made.id };
+        log(`[provision] created org webhook -> ${webhookUrl}`);
+      } else report.webhook = { missing: true };
+    } catch (e) {
+      fail("webhook", e);
+    }
+  }
+
+  const count = (o) => Object.values(o).filter((x) => x && x.id).length;
+  log(
+    `[provision] ${mode} done: teams ${count(report.teams)}/${BP.TEAMS.length}, meetings ${count(report.meetings)}/${BP.MEETINGS.length}, workflows ${Object.values(report.workflows).reduce((n, o) => n + count(o), 0)}/${Object.values(BP.WORKFLOWS).reduce((n, a) => n + a.length, 0)}, errors ${report.errors.length}`
+  );
+  log(`[provision] meetings ${JSON.stringify(Object.fromEntries(Object.entries(report.meetings).map(([k, v]) => [k, v.id || "missing"])))}`);
+  return report;
+}
+
+module.exports = { provision, V };

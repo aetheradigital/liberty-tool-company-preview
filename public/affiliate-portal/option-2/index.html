@@ -388,6 +388,25 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
       <p class="muted" style="font-size: 13px; margin: 14px 0 0">Share codes with your link so the sale is credited to you. Deals can't be posted on Amazon or resale sites.</p>
     </sc-if>
 
+    <!-- ================= BOOK TIME ================= -->
+    <sc-if value="{{v.book}}" hint-placeholder-val="{{false}}">
+      <div class="card">
+        <h2 class="h2">What Do You Need?</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px"><sc-for list="{{bk.types}}" as="t" hint-placeholder-count="2"><button type="button" class="chip" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; min-height: 84px; padding: 14px 16px; border-radius: 12px; height: auto"><b>{{t.name}}</b><span style="font-weight: 400; font-size: 14px; color: inherit; opacity: 0.85">{{t.desc}}</span></button></sc-for></div>
+        <h3 class="h3" style="margin-top: 20px">Pick A Day</h3>
+        <p class="muted" aria-live="polite" style="margin: 6px 0 0; min-height: 0">{{bk.msg}}</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px"><sc-for list="{{bk.days}}" as="d" hint-placeholder-count="5"><button type="button" class="chip" aria-pressed="{{d.on}}" onClick="{{d.pick}}">{{d.label}}</button></sc-for></div>
+        <h3 class="h3" style="margin-top: 20px">Pick A Time (Pacific)</h3>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px"><sc-for list="{{bk.times}}" as="d" hint-placeholder-count="6"><button type="button" class="chip" aria-pressed="{{d.on}}" onClick="{{d.pick}}">{{d.label}}</button></sc-for></div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3B4658">Your Name<input type="text" name="bkname" autocomplete="name" placeholder="{{bk.namePh}}" style="height: 46px; padding: 0 12px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; color: #071A52"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3B4658">Email For The Invite<input type="email" name="bkemail" autocomplete="email" placeholder="{{bk.emailPh}}" style="height: 46px; padding: 0 12px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; color: #071A52"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3B4658; grid-column: 1 / -1">Notes (Optional)<textarea name="bknotes" rows="2" maxlength="1500" style="padding: 10px 12px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; color: #071A52; resize: vertical"></textarea></label>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px"><button type="button" class="btn red" onClick="{{bk.book}}" disabled="{{bk.busy}}">{{bk.label}}</button><span class="muted">{{bk.hint}}</span></div>
+      </div>
+    </sc-if>
+
     <!-- ================= NEWS ================= -->
     <sc-if value="{{v.news}}" hint-placeholder-val="{{false}}">
       <div class="card" style="max-width: 860px">
@@ -782,6 +801,38 @@ var LINKP = [['All Products', 'collections/all'], ['The Lowboy', 'products/lowbo
 var CSTAT = { Live: ['#E3F3EA', '#2E7D4F'], Upcoming: ['#E7EEFC', '#1F4FB5'], Ended: ['#ECEEF2', '#4A5568'] };
 var MSTAT = { Paid: ['#E3F3EA', '#2E7D4F'], Pending: ['#FFF3DC', '#8A5A00'], Approved: ['#E8EEFF', '#0A35C8'], 'On Hold': ['#FDECEF', '#B31942'] };
 
+// Live booking: LTC team meetings in Cal.com through the LTC API (same backend as the website and partner portal)
+var LTC_API = window.LTC_API_BASE || 'https://ltc-api-z2o9.onrender.com';
+function ltcApi(path, opts) { return fetch(LTC_API + path, opts).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Request failed'); e.status = r.status; throw e; } return j; }); }); }
+function ltcPt(iso) { return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }); }
+function ltcDay(date) { return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+function ltcBooking(self, s, who, meetings, source) {
+  var type = meetings.find(function (m) { return m[1] === s.bkType; }) || meetings[0], key = type[1];
+  var live = s.bkLive && s.bkLive.key === key ? s.bkLive : null;
+  if (s.view === 'book' && !live && !self._bkPending) { self._bkPending = true; setTimeout(function () { self._bkPending = false; self.loadBk(key); }, 0); }
+  var days = (live && live.days) || [], di = Math.min(s.bkDay || 0, Math.max(days.length - 1, 0)), day = days[di] || null;
+  var msg = !live || live.loading ? 'Loading open times…' : live.err ? "Online booking isn't available right now. Text or call 239-744-8403." : !days.length ? 'No open times in the next three weeks. Text or call 239-744-8403.' : '';
+  return {
+    types: meetings.map(function (m) { return { name: m[0], desc: m[2], on: m[1] === key ? 'true' : 'false', pick: function () { self.setState({ bkType: m[1], bkDay: 0, bkIso: '' }); } }; }),
+    days: days.map(function (d, i) { return { label: ltcDay(d.date), on: i === di ? 'true' : 'false', pick: function () { self.setState({ bkDay: i, bkIso: '' }); } }; }),
+    times: (day ? day.slots : []).map(function (iso) { return { label: ltcPt(iso), on: iso === s.bkIso ? 'true' : 'false', pick: function () { self.setState({ bkIso: iso }); } }; }),
+    msg: msg, hasMsg: !!msg, namePh: who.name || 'Your name', emailPh: who.email || 'you@company.com',
+    busy: !!s.bkBusy, label: s.bkBusy ? 'Booking…' : 'Book It',
+    hint: s.bkIso && day ? type[0] + ' · ' + ltcDay(day.date) + ' at ' + ltcPt(s.bkIso) + ' PT' : 'Pick a day and time.',
+    book: function () {
+      if (s.bkBusy) return;
+      if (!s.bkIso) return self.flash('Pick a time first');
+      var q = function (n) { var el = document.querySelector('[name="' + n + '"]'); return el ? String(el.value || '').trim() : ''; };
+      var name = q('bkname') || who.name || '', email = q('bkemail') || who.email || '', notes = q('bknotes');
+      if (!name || !/^\S+@\S+\.\S+$/.test(email)) return self.flash('Add your name and email');
+      var tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) {}
+      self.setState({ bkBusy: true });
+      ltcApi('/api/cal/meetings/' + key + '/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ start: s.bkIso, name: name, email: email, account: who.account || '', topic: type[0], notes: (notes ? notes + '\n' : '') + 'Booked in the ' + source + '.', timeZone: tz }) })
+        .then(function () { var el = document.querySelector('[name="bknotes"]'); if (el) el.value = ''; self.setState({ bkBusy: false, bkIso: '' }); self.flash('Booked. Confirmation email on its way.'); self.loadBk(key); })
+        .catch(function (err) { var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || ''); self.setState({ bkBusy: false }); self.flash(taken ? 'That time was just taken. Pick another.' : 'Could not book online. Text 239-744-8403.'); if (taken) self.loadBk(key); });
+    }
+  };
+}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -791,6 +842,12 @@ class Component extends DCLogic {
   persist(d) { affSave(d); this.setState({ data: d }); }
   flash(t) { var self = this; this.setState({ toast: t }); setTimeout(function () { if (self.state.toast === t) self.setState({ toast: '' }); }, 2400); }
   copy(t, msg) { affCopy(t); this.flash(msg || 'Copied'); }
+  loadBk(key) {
+    var self = this; self._bkKey = key; self.setState({ bkLive: { key: key, loading: true } });
+    if (!window.fetch) return self.setState({ bkLive: { key: key, err: true } });
+    ltcApi('/api/cal/meetings/' + key + '/slots?days=21').then(function (j) { if (self._bkKey !== key) return; self.setState({ bkLive: { key: key, days: (j.days || []).slice(0, 15) }, bkDay: 0, bkIso: '' }); })
+      .catch(function () { if (self._bkKey !== key) return; self.setState({ bkLive: { key: key, err: true } }); });
+  }
   go(v) { this.setState({ view: v, playing: false }); try { window.scrollTo(0, 0); } catch (e) {} }
   pick(id) { this.strokes = []; this.setState({ stmt: null, me: id, view: 'home', sf: {}, sigMode: 'draw', sigText: '', sigData: '', agreeChk: false, readAll: false, tried: false, docOpen: false }); try { window.scrollTo(0, 0); } catch (e) {} }
   meRec() { var s = this.state; return s.data.affiliates.find(function (a) { return a.id === s.me; }) || s.data.affiliates[0]; }
@@ -846,14 +903,15 @@ class Component extends DCLogic {
     var PL = s.pay || payLoad(), months = payAffMonths(PL, me), myRuns = payRunsFor(PL, 'aff', me.id), SV = payStmtVals(self, PL);
     var ownShare = function (t) { return t.replace('{code}', code || 'YOURCODE'); };
     var onGo = { agree: 'files', payout: 'links', videos: 'videos', link: 'links', post: 'campaigns' };
-    var titles = { home: 'Affiliate Home', campaigns: 'Current Campaigns', deals: 'Current Deals', news: 'News', videos: 'Video Walkthroughs', links: 'My Links & Earnings', board: 'Leaderboard', kit: 'Brand Kit & Rules', files: 'My Files' };
+    var titles = { home: 'Affiliate Home', campaigns: 'Current Campaigns', deals: 'Current Deals', news: 'News', videos: 'Video Walkthroughs', links: 'My Links & Earnings', board: 'Leaderboard', kit: 'Brand Kit & Rules', files: 'My Files', book: 'Book Time' };
     return {
       v: v, title: titles[s.view],
       me: { name: me.name, first: me.name.split(' ')[0], handle: me.handle, platform: me.platform, codeTxt: code || 'Pending' },
       isActiveDemo: isNew ? 'false' : 'true', isNewDemo: isNew ? 'true' : 'false',
       pickActive: function () { self.pick('a1'); },
       pickNew: function () { self.pick('a3'); },
-      navs: [['home', 'Home'], ['campaigns', 'Current Campaigns', live.length], ['deals', 'Current Deals', deals.length], ['news', 'News'], ['board', 'Leaderboard'], ['videos', 'Video Walkthroughs', reqV.length - reqDone], ['links', 'My Links & Earnings'], ['kit', 'Brand Kit & Rules'], ['files', 'My Files']].map(function (n) { return { label: n[1], cur: s.view === n[0] ? 'page' : 'false', hasBadge: (n[2] || 0) > 0, badge: n[2] || 0, go: function () { self.go(n[0]); } }; }),
+      bk: ltcBooking(self, s, { name: me.name, email: me.email || '', account: me.handle ? me.name + ' (' + me.handle + ')' : me.name }, [['Ambassador Check-In', 'ambassador-check-in', 'Links, content, sales and payouts.'], ['Commission & Payout Questions', 'commissions', 'Your statement or a payout.']], 'LTC affiliate portal'),
+      navs: [['home', 'Home'], ['campaigns', 'Current Campaigns', live.length], ['deals', 'Current Deals', deals.length], ['news', 'News'], ['board', 'Leaderboard'], ['videos', 'Video Walkthroughs', reqV.length - reqDone], ['links', 'My Links & Earnings'], ['kit', 'Brand Kit & Rules'], ['files', 'My Files'], ['book', 'Book Time']].map(function (n) { return { label: n[1], cur: s.view === n[0] ? 'page' : 'false', hasBadge: (n[2] || 0) > 0, badge: n[2] || 0, go: function () { self.go(n[0]); } }; }),
       copyCode: function () { if (!code) return self.flash('Your code is issued after approval'); self.copy(code, 'Code copied'); },
       goLinks: function () { self.go('links'); }, goCampaigns: function () { self.go('campaigns'); }, goNews: function () { self.go('news'); }, goBoard: function () { self.setState({ lb: 'month' }); self.go('board'); },
       needsOnboard: onPct < 100, onPct: onPct, onLeft: ONBOARD.filter(function (o) { return !me.onboard[o.id]; }).length,
