@@ -44,6 +44,22 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
   report.orgId = orgId;
   report.userId = me.id;
 
+  // Placeholder hosts (Brandon until rosters are filled in)
+  let hosts = [];
+  try {
+    const users = await getList(cal, `/organizations/${orgId}/users`);
+    const uname = (u) => [u.username, u.profile && u.profile.username, u.email, (u.email || "").split("@")[0]].filter(Boolean).map((x) => String(x).toLowerCase());
+    hosts = BP.DEFAULT_HOSTS.map((h) => users.find((u) => uname(u).includes(h.toLowerCase()))).filter(Boolean);
+    const missing = BP.DEFAULT_HOSTS.filter((h) => !hosts.find((u) => uname(u).includes(h.toLowerCase())));
+    log(`[provision] hosts: ${hosts.map((u) => `${u.username || u.email} (${u.id})`).join(", ") || "none found"}${missing.length ? `; not in org: ${missing.join(", ")}` : ""}`);
+  } catch (e) {
+    fail("list org users", e);
+  }
+  const hostIds = hosts.map((u) => u.id);
+  report.hosts = hostIds;
+  // Keep the key's account off the teams unless it is one of the hosts (or no host was found)
+  const addCreator = !hostIds.length || hostIds.includes(me.id);
+
   // Teams
   let teams;
   try {
@@ -57,7 +73,7 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
       try {
         team = (await cal(`/organizations/${orgId}/teams`, {
           method: "POST",
-          body: { name: t.name, slug: t.slug, bio: t.bio, timeZone: BP.TZ, hideBookATeamMember: false },
+          body: { name: t.name, slug: t.slug, bio: t.bio, timeZone: BP.TZ, hideBookATeamMember: false, addCreatorAsOwner: addCreator },
         })).data;
         log(`[provision] created team ${t.slug} (${team.id})`);
       } catch (e) {
@@ -65,6 +81,31 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
       }
     }
     report.teams[t.key] = team ? { id: team.id, slug: t.slug, existed: !!teams.find((x) => x.slug === t.slug) } : { missing: true, slug: t.slug };
+  }
+
+  // Team members: make sure every placeholder host is on every team
+  for (const t of BP.TEAMS) {
+    const team = report.teams[t.key];
+    if (!team.id || !hostIds.length) continue;
+    let members = [];
+    try {
+      members = await getList(cal, `/organizations/${orgId}/teams/${team.id}/memberships`);
+    } catch (e) {
+      fail(`list members of ${t.slug}`, e);
+      continue;
+    }
+    team.members = members.map((m) => m.userId);
+    for (const uid of hostIds) {
+      if (team.members.includes(uid)) continue;
+      if (!apply) { team.addMembers = (team.addMembers || []).concat(uid); continue; }
+      try {
+        await cal(`/organizations/${orgId}/teams/${team.id}/memberships`, { method: "POST", body: { userId: uid, accepted: true, role: "ADMIN" } });
+        team.members.push(uid);
+        log(`[provision] added user ${uid} to ${t.slug}`);
+      } catch (e) {
+        fail(`add user ${uid} to ${t.slug}`, e);
+      }
+    }
   }
 
   // Meetings (team event types)
