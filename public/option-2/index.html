@@ -29,6 +29,7 @@ input[type=range]{accent-color:#B31942}
 .ltc-wheel{transform-box:fill-box;transform-origin:center;animation:ltcRoll .7s linear infinite}
 @media (max-width: 900px){.ltc-contact{display:none !important}.ltc-navcontact{display:block !important}.ltc-burger{display:flex !important}header>div:not(.ltc-prog){column-gap:12px !important;padding:10px 16px !important}header img{height:46px !important}.ltc-nav{display:none !important;order:3;width:100%;flex-direction:column;align-items:stretch !important;gap:0 !important;padding:6px 0 4px;border-top:1px solid #DCE1E8}header[data-menu="true"] .ltc-nav{display:flex !important}.ltc-nav a{padding:13px 4px;border-bottom:1px solid #EEF1F5;font-size:18px}.ltc-nav a:last-child{border-bottom:0}header[data-menu="true"] .ltc-b2{opacity:0}header[data-menu="true"] .ltc-b1{transform:translateY(5px) rotate(45deg);transform-origin:12px 7px}header[data-menu="true"] .ltc-b3{transform:translateY(-5px) rotate(-45deg);transform-origin:12px 17px}.ltc-b1,.ltc-b2,.ltc-b3{transition:transform .2s,opacity .2s}}
 @media (hover: hover) and (pointer: fine){.ltc-textus{display:none !important}}
+@media (max-width: 700px){.ltc-distjump{display:inline-flex !important}}
 @media (max-width: 640px){#tools .ltc-tools-all,#tools .ltc-tool-filters{display:none !important}#tools .ltc-rows{display:block !important}.ltc-swipe{display:flex !important;gap:14px !important;margin:12px -24px 0 !important;padding:6px 24px 26px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 24px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.ltc-swipe::-webkit-scrollbar{display:none}.ltc-swipe>*{flex:0 0 76%;max-width:300px;scroll-snap-align:start}.ltc-swipe-hint{display:block !important}.ltc-eyebrow{font-size:11px !important;letter-spacing:0.1em !important;top:-14px !important;left:14px !important;padding:0 6px !important}.ltc-tile{font-size:8px !important;border-radius:3px !important}}
 @media (prefers-reduced-motion: reduce){.ltc-anim,.ltc-wheel,.ltc2-marq,.ltc2-spin{animation:none !important}html{scroll-behavior:auto}}
 .ltc-st{cursor:pointer;transition:fill 180ms ease, filter 180ms ease}.ltc-st:hover{filter:brightness(1.15)}.ltc-st:focus{outline:none}.ltc-st:focus-visible{stroke:#F2C94C;stroke-width:3}
@@ -625,7 +626,7 @@ input[type=range]{accent-color:#B31942}
       <h3 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: 26px; line-height: 1; text-transform: uppercase; color: #0A35C8">Carry Our Line</h3>
       <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #3B4658">The Tape Caddy and LTC trowels, stocked one by one.</p>
       <ul style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.8; color: #071A52"><li>Your Cost Shown Next To Retail</li><li>We Train Your Counter Staff</li><li>Demo-Ready Displays</li><li>Help With Reorders</li></ul>
-      <a href="#schedule" onClick="{{bookRetail}}" style="margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; background: #B31942; color: #FFFFFF; text-decoration: none; border-radius: 12px; border: 1px solid #DCE3F7; box-shadow: 0 12px 30px rgba(7,26,82,0.10); font-family: Poppins, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase">Let's Talk →</a>
+      <a href="#partners" onClick="{{dist.openIt}}" style="margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; background: #B31942; color: #FFFFFF; text-decoration: none; border-radius: 12px; border: 1px solid #DCE3F7; box-shadow: 0 12px 30px rgba(7,26,82,0.10); font-family: Poppins, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase">Let's Talk →</a>
     </div>
     <div style="background: #FFFFFF; border: 1px solid #DCE3F7; border-radius: 20px; box-shadow: 0 12px 30px rgba(7,26,82,0.10); padding: 28px; display: flex; flex-direction: column; gap: 12px">
       <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #B31942">Big Accounts</div>
@@ -877,7 +878,7 @@ input[type=range]{accent-color:#B31942}
 
 <!-- FLOATING DISTRIBUTOR + AMBASSADOR BUTTONS -->
 <div style="position: fixed; right: 16px; bottom: 16px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 10px">
-<a href="#schedule" onClick="{{bookRetail}}" style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; background: #0A35C8; color: #FFFFFF; text-decoration: none; border-radius: 30px; box-shadow: 0 6px 18px #0A35C855; font-family: Poppins, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.03em; text-transform: uppercase">
+<a href="#partners" onClick="{{dist.openIt}}" style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; background: #0A35C8; color: #FFFFFF; text-decoration: none; border-radius: 30px; box-shadow: 0 6px 18px #0A35C855; font-family: Poppins, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.03em; text-transform: uppercase">
   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"><path d="M3 9l9-5 9 5v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"></path><path d="M9 20v-6h6v6"></path></svg>
   Distributor Contact
 </a>
@@ -886,6 +887,122 @@ input[type=range]{accent-color:#B31942}
   Ambassador
 </a>
 </div>
+
+<!-- DISTRIBUTOR PROGRAM POPUP -->
+<sc-if value="{{dist.open}}" hint-placeholder-val="{{false}}">
+  <div style="position: fixed; inset: 0; z-index: 61; display: flex; align-items: center; justify-content: center; padding: 20px; animation: ltcFade 200ms ease">
+    <button type="button" onClick="{{dist.close}}" aria-label="Close" style="position: absolute; inset: 0; background: #071A52C7; border: 0; cursor: pointer"></button>
+    <div role="dialog" aria-modal="true" aria-label="Liberty Distributor Program" style="position: relative; width: 100%; max-width: 1040px; max-height: 100%; overflow: auto; background: #FFFFFF; border-radius: 8px; box-shadow: 0 24px 60px #071A5266; animation: ltcPop 260ms ease">
+      <div style="height: 8px; background: repeating-linear-gradient(90deg, #B31942 0 40px, #FFFFFF 40px 80px, #0A35C8 80px 120px)"></div>
+      <button type="button" onClick="{{dist.close}}" aria-label="Close" style="position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A35C8" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+      <div style="background: #0A35C8; color: #FFFFFF; padding: 26px 28px 22px">
+        <div style="font-family: Poppins, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #C9D6FF">Liberty Distributor Program</div>
+        <h2 style="margin: 6px 60px 0 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: clamp(26px, 3.2vw, 34px); line-height: 1; text-transform: uppercase">Carry The Tools Installers Ask For.</h2>
+        <p style="margin: 10px 0 0; max-width: 640px; font-size: 15px; line-height: 1.6; color: #DDE5FF">Stock the Tape Caddy and LTC trowels in your store. We set you up, train your counter and stay with you after the first order. Book a quick intro call and we'll walk you through it.</p>
+        <a href="#ltc-dist-book" class="ltc-distjump" style="display: none; margin-top: 14px; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; background: #B31942; color: #FFFFFF; text-decoration: none; border-radius: 10px; font-family: Poppins, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase">Book An Intro Call ↓</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0">
+        <div style="padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 22px; background: #F2F5FF">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <h3 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: #B31942">Who It's For</h3>
+            <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #3B4658">Paint stores, flooring and coating supply houses, tool retailers and distributors that sell to installers and contractors.</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <h3 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: #B31942">What You Get</h3>
+            <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.45; color: #071A52">
+              <li style="display: flex; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A35C8" stroke-width="3" style="flex: none; margin-top: 2px"><path d="M4 12.5l5 5L20 6.5"></path></svg><span>Counter-staff training and live product demos</span></li>
+              <li style="display: flex; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A35C8" stroke-width="3" style="flex: none; margin-top: 2px"><path d="M4 12.5l5 5L20 6.5"></path></svg><span>Demo-ready displays, photos and marketing you can use</span></li>
+              <li style="display: flex; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A35C8" stroke-width="3" style="flex: none; margin-top: 2px"><path d="M4 12.5l5 5L20 6.5"></path></svg><span>An online partner portal for orders, tracking and reorders</span></li>
+              <li style="display: flex; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A35C8" stroke-width="3" style="flex: none; margin-top: 2px"><path d="M4 12.5l5 5L20 6.5"></path></svg><span>A real person to call, plus help planning reorders</span></li>
+            </ul>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <h3 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: #B31942">How It Works</h3>
+            <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.45; color: #071A52">
+              <sc-for list="{{dist.steps}}" as="st" hint-placeholder-count="5"><li style="display: flex; align-items: flex-start; gap: 10px"><span style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: #0A35C8; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Poppins, sans-serif; font-weight: 800; font-size: 13px">{{st.n}}</span><span><strong>{{st.t}}</strong> {{st.d}}</span></li></sc-for>
+            </ol>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <h3 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: #B31942">The Line</h3>
+            <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #3B4658">The Tape Caddy in four heights plus Crew Kits, LTC cove and finishing trowels, the Patch Hawk and the Broadcast Strap. Veteran-Owned · Family-Owned · Made In The USA.</p>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 4px">
+              <img src="/assets/card-c4.webp" alt="4-Inch Tape Caddy" loading="lazy" style="width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block">
+              <img src="/assets/card-ct4.webp" alt="4-Inch Cove Trowel" loading="lazy" style="width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block">
+              <img src="/assets/card-strap.webp" alt="Broadcast Strap" loading="lazy" style="width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block">
+              <img src="/assets/card-four.webp" alt="4-Score Complete Kit" loading="lazy" style="width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block">
+            </div>
+          </div>
+        </div>
+        <div id="ltc-dist-book" style="scroll-margin-top: 8px; padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <div>
+            <div style="font-family: Poppins, sans-serif; font-weight: 800; font-size: 22px; line-height: 1; text-transform: uppercase; color: #0A35C8">Book A Dealer Intro Call</div>
+            <p style="margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: #3B4658">Pick a time and tell us about your store. Prefer to talk now? Text or call <a href="tel:2397448403" style="color: #0A35C8; font-weight: 700">239-744-8403</a>.</p>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #D3D9E2; border-radius: 10px; overflow: hidden">
+            <sc-for list="{{dist.stepTabs}}" as="st" hint-placeholder-count="3"><div style="padding: 10px 12px; background: {{st.bg}}; color: {{st.fg}}; font-family: Poppins, sans-serif; font-weight: 800; font-size: 12px; letter-spacing: 0.03em; text-transform: uppercase">{{st.label}}</div></sc-for>
+          </div>
+          <sc-if value="{{dist.step1}}" hint-placeholder-val="{{true}}">
+            <div style="display: flex; flex-direction: column; gap: 16px">
+              <div>
+                <div style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #4A5568">Pick A Day</div>
+                <sc-if value="{{dist.loading}}" hint-placeholder-val="{{false}}"><div style="font-size: 15px; line-height: 1.5; color: #3B4658; padding: 8px 0 0">Loading open times…</div></sc-if>
+                <sc-if value="{{dist.down}}" hint-placeholder-val="{{false}}"><div style="font-size: 15px; line-height: 1.5; color: #3B4658; padding: 8px 0 0">Online booking isn't available right now. Text or call <a href="tel:2397448403" style="color: #0A35C8; font-weight: 700">239-744-8403</a> and we'll set a time.</div></sc-if>
+                <sc-if value="{{dist.empty}}" hint-placeholder-val="{{false}}"><div style="font-size: 15px; line-height: 1.5; color: #3B4658; padding: 8px 0 0">No open times in the next two weeks. Text or call <a href="tel:2397448403" style="color: #0A35C8; font-weight: 700">239-744-8403</a>.</div></sc-if>
+                <div role="group" aria-label="Day" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin-top: 10px">
+                  <sc-for list="{{dist.days}}" as="d" hint-placeholder-count="6">
+                    <button type="button" onClick="{{d.pick}}" aria-pressed="{{d.pressed}}" style="min-height: 58px; border-radius: 4px; border: 2px solid {{d.border}}; background: {{d.bg}}; color: {{d.fg}}; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+                      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase">{{d.dow}}</span>
+                      <span style="font-family: Poppins, sans-serif; font-weight: 800; font-size: 15px">{{d.md}}</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+              <div>
+                <div style="font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #4A5568">Pick A Time (Pacific)</div>
+                <div role="group" aria-label="Time" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin-top: 10px">
+                  <sc-for list="{{dist.slots}}" as="t" hint-placeholder-count="6">
+                    <button type="button" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="min-height: 44px; border-radius: 4px; border: 2px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; cursor: pointer; font-size: 15px; font-weight: 600">{{t.label}}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <button type="button" onClick="{{dist.next}}" disabled="{{dist.noSlot}}" style="min-height: 54px; background: {{dist.nextBg}}; color: #FFFFFF; border: 0; border-radius: 12px; cursor: pointer; font-family: Poppins, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase">{{dist.nextLabel}}</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{dist.step2}}" hint-placeholder-val="{{false}}">
+            <form onSubmit="{{dist.book}}" style="position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px">
+              <div style="grid-column: 1 / -1; background: #F4F5F7; border-radius: 10px; padding: 12px 14px; font-size: 15px; font-weight: 600; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px">
+                <span>{{dist.when}}</span>
+                <button type="button" onClick="{{dist.back}}" style="background: transparent; border: 0; color: #0A35C8; font-weight: 700; cursor: pointer; text-decoration: underline; min-height: 24px">Change</button>
+              </div>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4658">Your Name *<input type="text" name="name" required maxlength="120" autocomplete="name" style="height: 48px; padding: 0 14px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #071A52; background: #FFFFFF"></label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4658">Business Name *<input type="text" name="company" required maxlength="160" autocomplete="organization" style="height: 48px; padding: 0 14px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #071A52; background: #FFFFFF"></label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4658">Email *<input type="email" name="email" required maxlength="200" autocomplete="email" style="height: 48px; padding: 0 14px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #071A52; background: #FFFFFF"></label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4658">Cell (For A Text Reminder)<input type="tel" name="phone" maxlength="40" autocomplete="tel" style="height: 48px; padding: 0 14px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #071A52; background: #FFFFFF"></label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4658">Business Type *<select name="btype" required style="height: 48px; padding: 0 14px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #071A52; background: #FFFFFF"><option value="">Choose One</option><sc-for list="{{dist.types}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4658">Store Locations<select name="locs" style="height: 48px; padding: 0 14px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #071A52; background: #FFFFFF"><option value="">Choose One</option><sc-for list="{{dist.locs}}" as="o" hint-placeholder-count="4"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4658">State *<select name="state" required style="height: 48px; padding: 0 14px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #071A52; background: #FFFFFF"><option value="">Choose One</option><sc-for list="{{dist.states}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4658">Lines You Carry Now<input type="text" name="lines" maxlength="300" placeholder="Brands or products you stock" style="height: 48px; padding: 0 14px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #071A52; background: #FFFFFF"></label>
+              <label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4658">Anything Else?<textarea name="notes" rows="3" maxlength="1500" placeholder="Questions, timing, what your customers ask for" style="padding: 12px 14px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; text-transform: none; letter-spacing: 0; color: #071A52; resize: vertical"></textarea></label>
+              <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0">
+              <sc-if value="{{dist.err}}" hint-placeholder-val="{{false}}"><div role="alert" style="grid-column: 1 / -1; background: #FDECEF; color: #8A1233; border-radius: 10px; padding: 12px 14px; font-size: 15px; font-weight: 600">{{dist.err}}</div></sc-if>
+              <button type="submit" disabled="{{dist.booking}}" style="grid-column: 1 / -1; min-height: 54px; background: #B31942; color: #FFFFFF; border: 0; border-radius: 12px; cursor: pointer; font-family: Poppins, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase">{{dist.bookLabel}}</button>
+            </form>
+          </sc-if>
+          <sc-if value="{{dist.step3}}" hint-placeholder-val="{{false}}">
+            <div role="status" style="padding: 24px 0; display: flex; flex-direction: column; gap: 12px; animation: ltcFade 300ms ease">
+              <span style="width: 56px; height: 56px; border-radius: 50%; background: #2E7D4F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><path d="M4 12.5l5 5L20 6.5"></path></svg></span>
+              <h3 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: 26px; line-height: 1; text-transform: uppercase; color: #0A35C8">You're Booked.</h3>
+              <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #3B4658">{{dist.when}}. A confirmation is on its way to your email. We'll come ready to talk about your store and the program.</p>
+              <button type="button" onClick="{{dist.close}}" style="align-self: flex-start; margin-top: 6px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 10px; background: #0A35C8; color: #FFFFFF; cursor: pointer; font-family: Poppins, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase">Back To The Site</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </div>
+</sc-if>
 
 <!-- AMBASSADOR POPUP -->
 <sc-if value="{{amb2.open}}" hint-placeholder-val="{{false}}">
@@ -1401,7 +1518,13 @@ class Component extends DCLogic {
       calFetch('/api/cal/website/slots?days=14' + (mk ? '&meeting=' + mk : '')).then(function (j) { if (selfCal.calFor !== forBuyer) return; selfCal.setState({ cal: (j.days || []).slice(0, 10), calMeeting: j.meeting || '', calErr: false, day: 0, slot: -1 }); }).catch(function () { if (selfCal.calFor !== forBuyer) return; selfCal.setState({ cal: [], calErr: true }); });
     };
     setTimeout(function () { selfCal.loadCal(); }, 0);
-    this.state = { model: 'c4', env: 'all', prodCat: 'all', toolFilter: 'all', jd: -1, glob: 'ca', globOther: '', cart: 0, cartItems: cartLoad(), cartOpen: false, cartMsg: '', cartBusy: false, added: {}, kit: { lowboy: true, c2: false, c4: true, c6: true }, amb: 20, faq: 0, buyer: 'tools', note: '', day: 0, slot: -1, step: 1, cal: null, calErr: false, booking: false, bookErr: '', qi: 0, qa: {}, modal: null, mThumb: 0, hits: {}, lastHit: '', quote: [], ba: 50, sheets: {}, bSf: 2000, bMat: 3.5, bCrew: 3, bDays: 2, bRate: 45, bMark: 35, acad: 'all', wtb: 'CA', wtbSent: false, rev: 0, textOpen: false, salType: 'vet', salDone: false, role: 'Territory Representative', careerSent: false, ambOpen: false, ambSent: false, ambName: '', menuOpen: false };
+    // Distributor pop-up: its own booking flow into the Dealer Intro Call meeting
+    this.loadDist = function () {
+      selfCal.setState({ dCal: null, dErr: false });
+      if (!window.fetch) return selfCal.setState({ dCal: [], dErr: true });
+      calFetch('/api/cal/website/slots?days=14&meeting=' + MEETING_FOR.retail).then(function (j) { selfCal.setState({ dCal: (j.days || []).slice(0, 10), dMeeting: j.meeting || '', dErr: false, dDay: 0, dSlot: -1 }); }).catch(function () { selfCal.setState({ dCal: [], dErr: true }); });
+    };
+    this.state = { model: 'c4', env: 'all', prodCat: 'all', toolFilter: 'all', jd: -1, glob: 'ca', globOther: '', cart: 0, cartItems: cartLoad(), cartOpen: false, cartMsg: '', cartBusy: false, added: {}, kit: { lowboy: true, c2: false, c4: true, c6: true }, amb: 20, faq: 0, buyer: 'tools', note: '', day: 0, slot: -1, step: 1, cal: null, calErr: false, booking: false, bookErr: '', qi: 0, qa: {}, modal: null, mThumb: 0, hits: {}, lastHit: '', quote: [], ba: 50, sheets: {}, bSf: 2000, bMat: 3.5, bCrew: 3, bDays: 2, bRate: 45, bMark: 35, acad: 'all', wtb: 'CA', wtbSent: false, rev: 0, textOpen: false, salType: 'vet', salDone: false, role: 'Territory Representative', careerSent: false, ambOpen: false, dOpen: false, dStep: 1, dCal: null, dErr: false, dDay: 0, dSlot: -1, dBooking: false, dBookErr: '', dBooked: null, dMeeting: '', ambSent: false, ambName: '', menuOpen: false };
     var selfCart = this;
     // Back button from Shopify checkout: the browser restores this page from its back/forward cache with
     // "Opening Checkout…" still showing. Reset the cart button so more items can be added.
@@ -1595,6 +1718,46 @@ class Component extends DCLogic {
       menuOpen: s.menuOpen ? 'true' : 'false',
       toggleMenu: function () { self.setState({ menuOpen: !self.state.menuOpen }); },
       closeMenu: function (e) { if (e && e.target && e.target.closest && e.target.closest('a')) self.setState({ menuOpen: false }); },
+      dist: (function () {
+        var cal = s.dCal, day = cal && cal[s.dDay], start = day && s.dSlot >= 0 ? day.slots[s.dSlot] : null;
+        var whenIso = s.dStep === 3 && s.dBooked ? s.dBooked : start;
+        var when = whenIso ? new Date(whenIso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: CAL_TZ }) + ' · ' + calTime(whenIso) + ' PT' : '';
+        return {
+          open: !!s.dOpen, step1: s.dStep === 1, step2: s.dStep === 2, step3: s.dStep === 3,
+          openIt: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ dOpen: true, dStep: 1, dSlot: -1, dBookErr: '' }); if (!self.state.dCal || self.state.dErr) self.loadDist(); },
+          close: function () { self.setState({ dOpen: false }); },
+          steps: [['1', 'Intro Call.', 'We learn about your store and customers.'], ['2', 'Live Demo.', 'We show your team the tools in action.'], ['3', 'Program Details.', 'We go over the line, displays and terms.'], ['4', 'Opening Order.', 'We help you pick a starting mix and ship it.'], ['5', 'Sell-Through Check-In.', 'We follow up and plan reorders with you.']].map(function (x) { return { n: x[0], t: x[1], d: x[2] }; }),
+          stepTabs: ['1  Pick A Time', '2  Your Store', '3  Done'].map(function (l, i) { var on = s.dStep === i + 1; return { label: l, bg: on ? '#0A35C8' : '#F4F5F7', fg: on ? '#FFFFFF' : '#4A5568' }; }),
+          loading: cal === null, down: !!s.dErr, empty: !!cal && !s.dErr && cal.length === 0,
+          days: (cal || []).map(function (d, i) { return Object.assign(calDayLabel(d.date), sel(i === s.dDay), { pick: function () { self.setState({ dDay: i, dSlot: -1 }); } }); }),
+          slots: ((day && day.slots) || []).map(function (iso, i) { return Object.assign({ label: calTime(iso) }, sel(i === s.dSlot, '#B31942'), { pick: function () { self.setState({ dSlot: i }); } }); }),
+          noSlot: s.dSlot < 0, nextBg: s.dSlot < 0 ? '#8A94A3' : '#0A35C8', nextLabel: s.dSlot < 0 ? 'Pick A Time First' : 'Next →',
+          next: function () { if (s.dSlot >= 0) self.setState({ dStep: 2, dBookErr: '' }); },
+          back: function () { self.setState({ dStep: 1, dBookErr: '' }); },
+          when: when,
+          types: ['Paint Store', 'Flooring Or Coating Supply House', 'Tool Retailer', 'Distributor Or Wholesaler', 'Other'],
+          locs: ['1 Location', '2–5 Locations', '6–20 Locations', '21+ Locations'],
+          states: STATES.map(function (x) { return x[1]; }).sort().concat(['Outside The U.S.']),
+          err: s.dBookErr, booking: !!s.dBooking, bookLabel: s.dBooking ? 'Booking…' : 'Book My Intro Call',
+          book: function (e) {
+            if (e && e.preventDefault) e.preventDefault();
+            if (s.dBooking) return;
+            if (!start) return self.setState({ dStep: 1 });
+            var f = e && e.target && e.target.elements ? e.target : null, v = function (n) { return f && f.elements[n] ? String(f.elements[n].value || '').trim() : ''; };
+            if (!v('name') || !v('email') || !v('company')) return self.setState({ dBookErr: 'Please add your name, business name and email.' });
+            var notes = [v('btype') && 'Business Type: ' + v('btype'), v('locs') && 'Locations: ' + v('locs'), v('state') && 'State: ' + v('state'), v('lines') && 'Lines Carried Now: ' + v('lines'), v('notes') && '\n' + v('notes')].filter(Boolean).join('\n');
+            var tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) {}
+            self.setState({ dBooking: true, dBookErr: '' });
+            calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.dMeeting || MEETING_FOR.retail, start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: notes, topic: 'Distributor Program', timeZone: tz, website: v('website') }) })
+              .then(function () { self.setState({ dBooking: false, dStep: 3, dBooked: start }); self.loadDist(); })
+              .catch(function (err) {
+                var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || '');
+                self.setState({ dBooking: false, dBookErr: taken ? 'That time was just taken. Pick another time.' : "We couldn't book that online. Text or call 239-744-8403 and we'll set it up." });
+                if (taken) { self.loadDist(); self.setState({ dStep: 1 }); }
+              });
+          }
+        };
+      })(),
       openAmb: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ ambOpen: true, ambSent: false }); },
       amb2: {
         open: s.ambOpen, form: !s.ambSent, sent: s.ambSent, first: s.ambName,
