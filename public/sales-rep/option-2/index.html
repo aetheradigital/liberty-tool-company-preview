@@ -443,6 +443,25 @@ textarea.inp{padding:10px 12px;min-height:84px;resize:vertical}
       </div>
     </sc-if>
 
+    <!-- ================= BOOK TIME ================= -->
+    <sc-if value="{{v.book}}" hint-placeholder-val="{{false}}">
+      <div class="card">
+        <h2 class="h2">What Do You Need?</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px"><sc-for list="{{bk.types}}" as="t" hint-placeholder-count="2"><button type="button" class="chip" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; min-height: 84px; padding: 14px 16px; border-radius: 12px; height: auto"><b>{{t.name}}</b><span style="font-weight: 400; font-size: 14px; color: inherit; opacity: 0.85">{{t.desc}}</span></button></sc-for></div>
+        <h3 class="h3" style="margin-top: 20px">Pick A Day</h3>
+        <p class="muted" aria-live="polite" style="margin: 6px 0 0; min-height: 0">{{bk.msg}}</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px"><sc-for list="{{bk.days}}" as="d" hint-placeholder-count="5"><button type="button" class="chip" aria-pressed="{{d.on}}" onClick="{{d.pick}}">{{d.label}}</button></sc-for></div>
+        <h3 class="h3" style="margin-top: 20px">Pick A Time (Pacific)</h3>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px"><sc-for list="{{bk.times}}" as="d" hint-placeholder-count="6"><button type="button" class="chip" aria-pressed="{{d.on}}" onClick="{{d.pick}}">{{d.label}}</button></sc-for></div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3B4658">Your Name<input type="text" name="bkname" autocomplete="name" placeholder="{{bk.namePh}}" style="height: 46px; padding: 0 12px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; color: #071A52"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3B4658">Email For The Invite<input type="email" name="bkemail" autocomplete="email" placeholder="{{bk.emailPh}}" style="height: 46px; padding: 0 12px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; color: #071A52"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3B4658; grid-column: 1 / -1">Notes (Optional)<textarea name="bknotes" rows="2" maxlength="1500" style="padding: 10px 12px; border: 1.5px solid #B8C1CD; border-radius: 10px; font-size: 16px; color: #071A52; resize: vertical"></textarea></label>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px"><button type="button" class="btn red" onClick="{{bk.book}}" disabled="{{bk.busy}}">{{bk.label}}</button><span class="muted">{{bk.hint}}</span></div>
+      </div>
+    </sc-if>
+
     <!-- ================= NEWS ================= -->
     <sc-if value="{{v.news}}" hint-placeholder-val="{{false}}">
       <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px"><sc-for list="{{ntags}}" as="f" hint-placeholder-count="5"><button type="button" class="chip" aria-pressed="{{f.on}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for></div>
@@ -710,6 +729,38 @@ function payStmtVals(self, L) {
 
 var OUTCOMES = ['Order coming', 'Demo booked', 'Follow up', 'Left samples / sell sheet', 'Not a fit'];
 
+// Live booking: LTC team meetings in Cal.com through the LTC API (same backend as the website and partner portal)
+var LTC_API = window.LTC_API_BASE || 'https://ltc-api-z2o9.onrender.com';
+function ltcApi(path, opts) { return fetch(LTC_API + path, opts).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Request failed'); e.status = r.status; throw e; } return j; }); }); }
+function ltcPt(iso) { return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }); }
+function ltcDay(date) { return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+function ltcBooking(self, s, who, meetings, source) {
+  var type = meetings.find(function (m) { return m[1] === s.bkType; }) || meetings[0], key = type[1];
+  var live = s.bkLive && s.bkLive.key === key ? s.bkLive : null;
+  if (s.view === 'book' && !live && !self._bkPending) { self._bkPending = true; setTimeout(function () { self._bkPending = false; self.loadBk(key); }, 0); }
+  var days = (live && live.days) || [], di = Math.min(s.bkDay || 0, Math.max(days.length - 1, 0)), day = days[di] || null;
+  var msg = !live || live.loading ? 'Loading open times…' : live.err ? "Online booking isn't available right now. Text or call 239-744-8403." : !days.length ? 'No open times in the next three weeks. Text or call 239-744-8403.' : '';
+  return {
+    types: meetings.map(function (m) { return { name: m[0], desc: m[2], on: m[1] === key ? 'true' : 'false', pick: function () { self.setState({ bkType: m[1], bkDay: 0, bkIso: '' }); } }; }),
+    days: days.map(function (d, i) { return { label: ltcDay(d.date), on: i === di ? 'true' : 'false', pick: function () { self.setState({ bkDay: i, bkIso: '' }); } }; }),
+    times: (day ? day.slots : []).map(function (iso) { return { label: ltcPt(iso), on: iso === s.bkIso ? 'true' : 'false', pick: function () { self.setState({ bkIso: iso }); } }; }),
+    msg: msg, hasMsg: !!msg, namePh: who.name || 'Your name', emailPh: who.email || 'you@company.com',
+    busy: !!s.bkBusy, label: s.bkBusy ? 'Booking…' : 'Book It',
+    hint: s.bkIso && day ? type[0] + ' · ' + ltcDay(day.date) + ' at ' + ltcPt(s.bkIso) + ' PT' : 'Pick a day and time.',
+    book: function () {
+      if (s.bkBusy) return;
+      if (!s.bkIso) return self.flash('Pick a time first');
+      var q = function (n) { var el = document.querySelector('[name="' + n + '"]'); return el ? String(el.value || '').trim() : ''; };
+      var name = q('bkname') || who.name || '', email = q('bkemail') || who.email || '', notes = q('bknotes');
+      if (!name || !/^\S+@\S+\.\S+$/.test(email)) return self.flash('Add your name and email');
+      var tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) {}
+      self.setState({ bkBusy: true });
+      ltcApi('/api/cal/meetings/' + key + '/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ start: s.bkIso, name: name, email: email, account: who.account || '', topic: type[0], notes: (notes ? notes + '\n' : '') + 'Booked in the ' + source + '.', timeZone: tz }) })
+        .then(function () { var el = document.querySelector('[name="bknotes"]'); if (el) el.value = ''; self.setState({ bkBusy: false, bkIso: '' }); self.flash('Booked. Confirmation email on its way.'); self.loadBk(key); })
+        .catch(function (err) { var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || ''); self.setState({ bkBusy: false }); self.flash(taken ? 'That time was just taken. Pick another.' : 'Could not book online. Text 239-744-8403.'); if (taken) self.loadBk(key); });
+    }
+  };
+}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -719,6 +770,12 @@ class Component extends DCLogic {
   }
   persist(d) { repSave(d); this.setState({ data: d }); }
   flash(t) { var self = this; this.setState({ toast: t }); setTimeout(function () { if (self.state.toast === t) self.setState({ toast: '' }); }, 2400); }
+  loadBk(key) {
+    var self = this; self._bkKey = key; self.setState({ bkLive: { key: key, loading: true } });
+    if (!window.fetch) return self.setState({ bkLive: { key: key, err: true } });
+    ltcApi('/api/cal/meetings/' + key + '/slots?days=21').then(function (j) { if (self._bkKey !== key) return; self.setState({ bkLive: { key: key, days: (j.days || []).slice(0, 15) }, bkDay: 0, bkIso: '' }); })
+      .catch(function () { if (self._bkKey !== key) return; self.setState({ bkLive: { key: key, err: true } }); });
+  }
   go(v) { this.setState({ view: v, playing: false }); try { window.scrollTo(0, 0); } catch (e) {} }
   pick(id) { var r = this.state.data.reps.find(function (x) { return x.id === id; }); this.setState({ me: id, view: 'home', gType: r.goalType || 'revenue', gDraft: r.goal || '', vf: { acct: '', outcome: OUTCOMES[0], note: '' } }); }
   upd(fn, msg) { var d2 = JSON.parse(JSON.stringify(this.state.data)); fn(d2); this.persist(d2); if (msg) this.flash(msg); }
@@ -740,7 +797,7 @@ class Component extends DCLogic {
     var myP = repPlan(me), com = function (o) { var rt = repSet(myP.accts[o.acct]) ? repN(myP.accts[o.acct]) : myP.rate; return myP.basis === 'unit' ? (o.units || 0) * rt : (o.value != null ? o.value : o.list) * rt / 100; };
     var comAt = function (i) { return repCalc(me, me.ytd[i] || 0, repUnitsAt(me, i), repAcctMonth(partner, d.assign, me.id, new Date().getFullYear(), i), NAMES).total; };
     var ytdCom = 0; for (var ci = 0; ci <= repMonthIdx(); ci++) ytdCom += comAt(ci);
-    var titles = { home: 'Dashboard', accounts: 'My Accounts', orders: 'Orders & Commission', calc: 'Income Calculator', board: 'Leaderboard', goals: 'Goals', resources: 'Sales Kit', training: 'Training', news: 'News' };
+    var titles = { home: 'Dashboard', accounts: 'My Accounts', orders: 'Orders & Commission', calc: 'Income Calculator', board: 'Leaderboard', goals: 'Goals', resources: 'Sales Kit', training: 'Training', news: 'News', book: 'Book Time' };
     var trp = repTrainPct(d, me.id), dn = d.trainDone[me.id] || {};
     var mods = d.training.filter(function (t) { return !s.tcat || t.cat === s.tcat; });
     var cur = d.training.find(function (t) { return t.id === s.tid; }) || d.training.find(function (t) { return t.req && !dn[t.id]; }) || d.training[0] || { id: '', cat: '', kind: 'Video', title: 'No Training Yet', len: '', req: false, desc: 'LTC will add training here.', pts: [], added: '' };
@@ -762,7 +819,8 @@ class Component extends DCLogic {
       me: { name: me.name, type: me.type, territory: me.territory, rateTxt: repPlanTxt(myP) },
       isActive: me.id === 'r2' ? 'true' : 'false', isAgency: me.id === 'r1' ? 'true' : 'false', isNew: me.id === 'r4' ? 'true' : 'false',
       pickActive: function () { self.pick('r2'); }, pickAgency: function () { self.pick('r1'); }, pickNew: function () { self.pick('r4'); },
-      navs: [['home', 'Dashboard'], ['accounts', 'My Accounts', pros.filter(function (p) { return p.stage === 'Prospect'; }).length], ['orders', 'Orders & Commission'], ['calc', 'Income Calculator'], ['board', 'Leaderboard'], ['goals', 'Goals', me.goal ? 0 : 1], ['training', 'Training', trp.total - trp.done], ['news', 'News', newsNew], ['resources', 'Sales Kit']].map(function (n) { return { label: n[1], cur: s.view === n[0] ? 'page' : 'false', hasBadge: (n[2] || 0) > 0, badge: n[2] || 0, go: function () { self.go(n[0]); } }; }),
+      bk: ltcBooking(self, s, { name: me.name, email: me.email || '', account: me.name + ' (LTC sales rep)' }, [['Rep Check-In With LTC', 'rep-check-in', 'Pipeline, accounts, samples and support.'], ['Book A Store Demo', 'store-demo', 'LTC demos the tools for a store or distributor. Put the store and address in the notes.'], ['Commission & Payout Questions', 'commissions', 'Your statement or a payout.']], 'LTC sales rep portal'),
+      navs: [['home', 'Dashboard'], ['accounts', 'My Accounts', pros.filter(function (p) { return p.stage === 'Prospect'; }).length], ['orders', 'Orders & Commission'], ['calc', 'Income Calculator'], ['board', 'Leaderboard'], ['goals', 'Goals', me.goal ? 0 : 1], ['training', 'Training', trp.total - trp.done], ['news', 'News', newsNew], ['resources', 'Sales Kit'], ['book', 'Book Time']].map(function (n) { return { label: n[1], cur: s.view === n[0] ? 'page' : 'false', hasBadge: (n[2] || 0) > 0, badge: n[2] || 0, go: function () { self.go(n[0]); } }; }),
       goVisit: function () { self.setState({ view: 'accounts' }); setTimeout(function () { var el = document.getElementById('visit'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth' }); }, 50); },
       goGoals: function () { self.go('goals'); }, goAccounts: function () { self.go('accounts'); }, goBoard: function () { self.go('board'); },
       noGoal: !me.goal, hasGoal: !!me.goal, yearNow: now.getFullYear(), monthNow: MONTHS[mi],

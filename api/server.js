@@ -3,6 +3,11 @@
 
 const http = require("node:http");
 const crypto = require("node:crypto");
+const BP = require("./calendar-blueprint");
+const { provision, V: PROVISION_V } = require("./calendar-provision");
+const MEETING = Object.fromEntries(BP.MEETINGS.map((m) => [m.key, m]));
+const CAL_PROVISION = (process.env.CAL_PROVISION || "off").toLowerCase(); // off | check | apply
+const PUBLIC_URL = process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL || "";
 
 const PORT = process.env.PORT || 10000;
 const CAL_BASE = process.env.CAL_BASE_URL || "https://api.cal.com/v2";
@@ -75,7 +80,7 @@ async function cal(path, { method = "GET", version, body } = {}) {
     method,
     headers: {
       Authorization: `Bearer ${CAL_API_KEY}`,
-      "cal-api-version": version,
+      ...(version ? { "cal-api-version": version } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -92,21 +97,25 @@ async function cal(path, { method = "GET", version, body } = {}) {
 // ---------- website event ----------
 
 let websiteEventId = null; // resolved once, then cached
-let websiteFields = null; // the event's booking questions
+const fieldCache = new Map(); // eventTypeId -> booking questions
 
 async function loadWebsiteFields(id) {
-  if (websiteFields || !id) return websiteFields || [];
+  if (!id) return [];
+  if (fieldCache.has(id)) return fieldCache.get(id);
+  let fields = [];
   try {
     const ev = await cal(`/event-types/${id}`, { version: CAL_VERSIONS.eventTypes });
-    websiteFields = (ev.data && ev.data.bookingFields) || [];
+    fields = (ev.data && ev.data.bookingFields) || [];
+    fieldCache.set(id, fields);
+    const custom = fields.filter((f) => f.required && !STANDARD_FIELDS.has(f.slug || f.name));
     console.log(
-      "[cal] booking fields:",
-      JSON.stringify(websiteFields.map((f) => ({ slug: f.slug || f.name, type: f.type, required: f.required, hidden: f.hidden, options: f.options })))
+      `[cal] booking fields for ${id}:`,
+      JSON.stringify(custom.length ? custom.map((f) => ({ slug: f.slug || f.name, type: f.type, options: f.options })) : "standard only")
     );
   } catch (e) {
-    console.warn("[cal] booking fields lookup failed:", e.message);
+    console.warn(`[cal] booking fields lookup failed for ${id}:`, e.message);
   }
-  return websiteFields || [];
+  return fields;
 }
 
 // Answer any required custom questions on the event from what the site form collected.
@@ -271,6 +280,165 @@ async function shopVariantFor(handle) {
   return value;
 }
 
+// ---------- team meetings (calendar-blueprint.js) ----------
+
+let meetingIds = {}; // key -> Cal.com event type id
+let meetingsAt = 0;
+let calOrgId = null;
+
+async function listAll(path, version) {
+  // Some list endpoints accept ?take=, some reject unknown params; try with, then without.
+  try {
+    return await cal(`${path}${path.includes("?") ? "&" : "?"}take=250`, { version });
+  } catch (e) {
+    if (e.status !== 400) throw e;
+    return cal(path, { version });
+  }
+}
+
+async function loadMeetings(force) {
+  if (!force && meetingsAt && Date.now() - meetingsAt < 10 * 60 * 1000) return meetingIds;
+  meetingsAt = Date.now();
+  try {
+    if (!calOrgId) {
+      const me = (await cal("/me", {})).data || {};
+      calOrgId = me.organizationId || (me.organization && me.organization.id) || null;
+    }
+    if (!calOrgId) return meetingIds;
+    const r = await listAll(`/organizations/${calOrgId}/teams/event-types`, PROVISION_V.eventTypes);
+    const items = Array.isArray(r.data) ? r.data : [];
+    const map = {};
+    for (const m of BP.MEETINGS) {
+      const teamSlug = BP.TEAMS.find((t) => t.key === m.team).slug;
+      const ev = items.find((e) => e.slug === m.slug && (!e.team || !e.team.slug || e.team.slug === teamSlug));
+      if (ev) map[m.key] = ev.id;
+    }
+    meetingIds = map;
+  } catch (e) {
+    console.warn("[cal] team meetings lookup failed:", e.message);
+  }
+  return meetingIds;
+}
+
+// Which Cal.com event to use. Website requests fall back to Website Outreach when the
+// team meeting isn't set up yet, so the site never breaks.
+async function bookingTarget(key, websiteFallback) {
+  const m = key && MEETING[key];
+  if (m && m.audience !== "invite") {
+    const id = (await loadMeetings())[key];
+    if (id) return { key, meeting: m, id, params: { eventTypeId: id } };
+  }
+  if (!websiteFallback) return null;
+  const id = await resolveWebsiteEvent();
+  return { key: "website-outreach", meeting: null, id, params: websiteEventParams(id) };
+}
+
+async function slotsFor(params, days) {
+  const start = new Date();
+  const end = new Date(start.getTime() + days * 86400000);
+  const qs = new URLSearchParams({ ...params, start: start.toISOString(), end: end.toISOString(), timeZone: SALES_TZ });
+  const data = await cal(`/slots?${qs}`, { version: CAL_VERSIONS.slots });
+  // Normalize to [{ date: "2026-11-19", slots: ["2026-11-19T16:00:00.000Z", ...] }]
+  const out = Object.keys(data.data || {})
+    .sort()
+    .map((date) => ({
+      date,
+      slots: (data.data[date] || [])
+        .map((s) => new Date(s.start || s.time || s).toISOString())
+        .filter((iso) => new Date(iso) > start),
+    }))
+    .filter((d) => d.slots.length);
+  return { timeZone: SALES_TZ, days: out };
+}
+
+async function bookFor(target, b, source) {
+  const name = String(b.name || "").trim().slice(0, 120);
+  const email = String(b.email || "").trim().slice(0, 200);
+  const start = String(b.start || "");
+  if (!name || !/^\S+@\S+\.\S+$/.test(email) || isNaN(Date.parse(start))) {
+    return { status: 400, body: { error: "Name, a valid email and a time are required." } };
+  }
+  const company = String(b.company || "").trim().slice(0, 160);
+  const account = String(b.account || "").trim().slice(0, 160);
+  const topic = String(b.topic || (target.meeting && target.meeting.topic) || "").trim().slice(0, 80);
+  const phoneRaw = String(b.phone || "").trim().slice(0, 40);
+  const phone = toE164(phoneRaw);
+  const notesText = [
+    topic && `Topic: ${topic}`,
+    account && `Account: ${account}`,
+    company && `Company: ${company}`,
+    phoneRaw && `Cell: ${phoneRaw}`,
+    `Booked from: ${source}`,
+    String(b.notes || "").trim().slice(0, 2000),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  let tz = String(b.timeZone || SALES_TZ);
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { tz = SALES_TZ; }
+
+  const fields = await loadWebsiteFields(target.id);
+  const extra = customResponses(fields, { topic, company: company || account, name, email, phone });
+  const metadata = { source, meeting: target.key };
+  if (topic) metadata.topic = topic;
+  if (company || account) metadata.company = company || account;
+  const data = await cal("/bookings", {
+    method: "POST",
+    version: CAL_VERSIONS.bookings,
+    body: {
+      ...target.params,
+      start: new Date(start).toISOString(),
+      attendee: { name, email, timeZone: tz, language: "en", ...(phone ? { phoneNumber: phone } : {}) },
+      bookingFieldsResponses: { ...extra, ...(notesText ? { notes: notesText } : {}) },
+      metadata,
+    },
+  });
+  const bk = data.data || {};
+  console.log(`[booking] ${target.key} ${bk.uid} ${bk.start} ${source}`);
+  return { status: 201, body: { ok: true, uid: bk.uid, start: bk.start || start, meeting: target.key } };
+}
+
+// ---------- HighLevel (optional): every booking creates/updates the contact with tags ----------
+const HL_TOKEN = process.env.HIGHLEVEL_TOKEN || "";
+const HL_LOCATION = process.env.HIGHLEVEL_LOCATION_ID || "";
+
+async function highLevelFromBooking(event) {
+  if (!HL_TOKEN || !HL_LOCATION) return;
+  const p = event.payload || {};
+  const a = (p.attendees || [])[0] || {};
+  if (!a.email) return;
+  const m = BP.MEETINGS.find((x) => x.slug === p.type) || null;
+  const team = m ? BP.TEAMS.find((t) => t.key === m.team) : null;
+  const meta = p.metadata || {};
+  const action = { BOOKING_CREATED: "booked", BOOKING_RESCHEDULED: "rescheduled", BOOKING_CANCELLED: "cancelled", MEETING_ENDED: "met", BOOKING_NO_SHOW_UPDATED: "no-show" }[event.triggerEvent] || "booking";
+  const tags = [
+    `cal ${action}: ${p.title || p.type || "meeting"}`.slice(0, 60),
+    team && `team: ${team.name}`,
+    meta.topic && `buyer: ${meta.topic}`,
+    `source: ${meta.source || "cal.com"}`,
+  ].filter(Boolean);
+  const [firstName, ...rest] = String(a.name || "").trim().split(/\s+/);
+  try {
+    const r = await fetch("https://services.leadconnectorhq.com/contacts/upsert", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${HL_TOKEN}`, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        locationId: HL_LOCATION,
+        email: a.email,
+        firstName: firstName || undefined,
+        lastName: rest.join(" ") || undefined,
+        phone: a.phoneNumber || undefined,
+        companyName: meta.company || undefined,
+        source: meta.source || "Cal.com booking",
+        tags,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    console.log(`[highlevel] ${action} ${a.email}: HTTP ${r.status}`);
+  } catch (e) {
+    console.warn("[highlevel] upsert failed:", e.message);
+  }
+}
+
 // ---------- routes ----------
 
 async function route(req, res) {
@@ -298,36 +466,37 @@ async function route(req, res) {
     return send(req, res, 200, { shop: SHOP_DOMAIN, variants: out });
   }
 
-  // ----- Website "Book A Call" (public, Website Outreach event) -----
+  // ----- Booking: website "Book A Call" and portal meetings -----
 
-  // Open times grouped by Pacific date: /api/cal/website/slots?days=14
-  if (req.method === "GET" && pathname === "/api/cal/website/slots") {
-    const days = Math.min(Math.max(Number(searchParams.get("days")) || 14, 1), 30);
-    const start = new Date();
-    const end = new Date(start.getTime() + days * 86400000);
-    const id = await resolveWebsiteEvent();
-    const qs = new URLSearchParams({
-      ...websiteEventParams(id),
-      start: start.toISOString(),
-      end: end.toISOString(),
-      timeZone: SALES_TZ,
-    });
-    const data = await cal(`/slots?${qs}`, { version: CAL_VERSIONS.slots });
-    // Normalize to [{ date: "2026-11-19", slots: ["2026-11-19T16:00:00.000Z", ...] }]
-    const out = Object.keys(data.data || {})
-      .sort()
-      .map((date) => ({
-        date,
-        slots: (data.data[date] || [])
-          .map((s) => new Date(s.start || s.time || s).toISOString())
-          .filter((iso) => new Date(iso) > start),
-      }))
-      .filter((d) => d.slots.length);
-    return send(req, res, 200, { timeZone: SALES_TZ, days: out });
+  // Meetings a page can offer: /api/cal/meetings?audience=partner
+  if (req.method === "GET" && pathname === "/api/cal/meetings") {
+    const audience = searchParams.get("audience") || "website";
+    const ids = await loadMeetings();
+    const items = BP.MEETINGS.filter((m) => m.audience === audience && m.audience !== "invite").map((m) => ({
+      key: m.key,
+      title: m.title,
+      lengthInMinutes: m.length,
+      description: m.description,
+      team: BP.TEAMS.find((t) => t.key === m.team).name,
+      available: !!ids[m.key],
+    }));
+    return send(req, res, 200, { audience, meetings: items });
   }
 
-  // Book it. Body: { start, name, email, phone?, company?, topic?, notes?, timeZone?, website? (honeypot) }
-  if (req.method === "POST" && pathname === "/api/cal/website/bookings") {
+  // Open times grouped by Pacific date
+  //   /api/cal/website/slots?days=14&meeting=dealer   (meeting optional; falls back to Website Outreach)
+  //   /api/cal/meetings/<key>/slots?days=14
+  const slotRoute = pathname.match(/^\/api\/cal\/meetings\/([a-z0-9-]+)\/slots$/);
+  if (req.method === "GET" && (pathname === "/api/cal/website/slots" || slotRoute)) {
+    const target = await bookingTarget(slotRoute ? slotRoute[1] : searchParams.get("meeting"), !slotRoute);
+    if (!target) return send(req, res, 404, { error: "Unknown meeting" });
+    const days = Math.min(Math.max(Number(searchParams.get("days")) || 14, 1), 30);
+    return send(req, res, 200, { meeting: target.key, ...(await slotsFor(target.params, days)) });
+  }
+
+  // Book it. Body: { start, name, email, phone?, company?, topic?, notes?, account?, meeting?, timeZone?, website? (honeypot) }
+  const bookRoute = pathname.match(/^\/api\/cal\/meetings\/([a-z0-9-]+)\/bookings$/);
+  if (req.method === "POST" && (pathname === "/api/cal/website/bookings" || bookRoute)) {
     if (!originAllowed(req)) return send(req, res, 403, { error: "Origin not allowed" });
     if (rateLimited(req)) return send(req, res, 429, { error: "Too many requests. Please call or text 239-744-8403." });
     let b;
@@ -337,47 +506,10 @@ async function route(req, res) {
       return send(req, res, 400, { error: "Invalid JSON" });
     }
     if (b && b.website) return send(req, res, 200, { ok: true }); // bot filled the hidden field
-    const name = String(b.name || "").trim().slice(0, 120);
-    const email = String(b.email || "").trim().slice(0, 200);
-    const start = String(b.start || "");
-    if (!name || !/^\S+@\S+\.\S+$/.test(email) || isNaN(Date.parse(start))) {
-      return send(req, res, 400, { error: "Name, a valid email and a time are required." });
-    }
-    const company = String(b.company || "").trim().slice(0, 160);
-    const topic = String(b.topic || "").trim().slice(0, 80);
-    const phoneRaw = String(b.phone || "").trim().slice(0, 40);
-    const phone = toE164(phoneRaw);
-    const notesText = [
-      topic && `Topic: ${topic}`,
-      company && `Company: ${company}`,
-      phoneRaw && `Cell: ${phoneRaw}`,
-      String(b.notes || "").trim().slice(0, 2000),
-    ]
-      .filter(Boolean)
-      .join("\n");
-    let tz = String(b.timeZone || SALES_TZ);
-    try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { tz = SALES_TZ; }
-
-    const id = await resolveWebsiteEvent();
-    const fields = await loadWebsiteFields(id);
-    const extra = customResponses(fields, { topic, company, name, email, phone });
-    const metadata = { source: "libertytoolcompany.com" };
-    if (topic) metadata.topic = topic;
-    if (company) metadata.company = company;
-    const data = await cal("/bookings", {
-      method: "POST",
-      version: CAL_VERSIONS.bookings,
-      body: {
-        ...websiteEventParams(id),
-        start: new Date(start).toISOString(),
-        attendee: { name, email, timeZone: tz, language: "en", ...(phone ? { phoneNumber: phone } : {}) },
-        bookingFieldsResponses: { ...extra, ...(notesText ? { notes: notesText } : {}) },
-        metadata,
-      },
-    });
-    const bk = data.data || {};
-    console.log("[website booking]", bk.uid, bk.start, topic || "-");
-    return send(req, res, 201, { ok: true, uid: bk.uid, start: bk.start || start });
+    const target = await bookingTarget(bookRoute ? bookRoute[1] : b.meeting, !bookRoute);
+    if (!target) return send(req, res, 404, { error: "Unknown meeting" });
+    const out = await bookFor(target, b, bookRoute ? "portal" : "libertytoolcompany.com");
+    return send(req, res, out.status, out.body);
   }
 
   // List the account's event types (e.g. "Partner Intro Call")
@@ -448,8 +580,9 @@ async function route(req, res) {
       if (!ok) return send(req, res, 401, { error: "Bad signature" });
     }
     const event = JSON.parse(raw.toString("utf8") || "{}");
-    // TODO: store in the LTC database / notify sales once those exist.
-    console.log("[cal webhook]", event.triggerEvent, event.payload?.uid);
+    const p = event.payload || {};
+    console.log("[cal webhook]", event.triggerEvent, p.type || "-", p.uid || "-", (p.metadata && p.metadata.source) || "-");
+    highLevelFromBooking(event); // no-op until HIGHLEVEL_TOKEN + HIGHLEVEL_LOCATION_ID are set
     return send(req, res, 200, { received: true });
   }
 
@@ -476,5 +609,20 @@ http
             : `[startup] Cal.com key works, but "${WEBSITE_EVENT.slug}" was not found by id; using slug lookup`
         )
       )
-      .catch((e) => console.warn("[startup] Cal.com check failed:", e.message));
+      .catch((e) => console.warn("[startup] Cal.com check failed:", e.message))
+      .then(async () => {
+        if (CAL_PROVISION === "check" || CAL_PROVISION === "apply") {
+          try {
+            await provision(cal, {
+              mode: CAL_PROVISION,
+              webhookUrl: PUBLIC_URL ? `${PUBLIC_URL.replace(/\/$/, "")}/api/cal/webhook` : null,
+              webhookSecret: CAL_WEBHOOK_SECRET || undefined,
+            });
+          } catch (e) {
+            console.warn("[provision] stopped:", e.message);
+          }
+        }
+        const ids = await loadMeetings(true);
+        console.log(`[startup] team meetings found: ${Object.keys(ids).length}/${BP.MEETINGS.length}`, JSON.stringify(ids));
+      });
   });
