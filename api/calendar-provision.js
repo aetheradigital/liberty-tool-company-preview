@@ -189,9 +189,27 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
           trigger: w.trigger,
           steps: w.steps,
         };
-        const made = (await cal(`/organizations/${orgId}/teams/${team.id}/workflows`, { method: "POST", version: V.workflows, body })).data;
-        report.workflows[t.key][w.name] = { id: made && made.id };
-        log(`[provision] created workflow ${t.slug}: ${w.name}`);
+        // Cal.com can refuse the "custom" template on some triggers; retry with its built-in
+        // template types (our own subject and wording are kept either way).
+        const fallback = { eventCancelled: "cancelled", afterEvent: "completed" }[w.trigger.type];
+        const variants = [null, fallback, "reminder"].filter((x, i, a) => i === 0 || (x && a.indexOf(x) === i));
+        let made = null, lastErr = null, used = null;
+        for (const tpl of variants) {
+          const tryBody = tpl
+            ? { ...body, steps: body.steps.map((st) => { const { skipNoShowAttendees, ...rest } = st; return { ...rest, template: tpl }; }) }
+            : body;
+          try {
+            made = (await cal(`/organizations/${orgId}/teams/${team.id}/workflows`, { method: "POST", version: V.workflows, body: tryBody })).data;
+            used = tpl || "as designed";
+            break;
+          } catch (e) {
+            lastErr = e;
+            if (e.status && e.status !== 403 && e.status !== 400) break;
+          }
+        }
+        if (!made) throw lastErr;
+        report.workflows[t.key][w.name] = { id: made && made.id, template: used };
+        log(`[provision] created workflow ${t.slug}: ${w.name} (template: ${used})`);
       } catch (e) {
         report.workflows[t.key][w.name] = { failed: e.message };
         fail(`workflow ${t.slug}: ${w.name}`, e);
