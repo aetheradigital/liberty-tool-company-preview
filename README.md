@@ -43,8 +43,9 @@ All LTC services are in the **Liberty Tool Company** Render workspace.
   - `POST /api/cal/webhook` — Cal.com webhook target; verifies `X-Cal-Signature-256` when `CAL_WEBHOOK_SECRET` is set
 - **Sign-in** — the portals use their own logins, built into the portal app (no outside sign-in service such as Clerk).
 - **Text messages** — no Twilio for now. Cal.com sends its own booking text reminders, and the site's Text Us button goes through HighLevel.
-- **File storage (Cloudflare R2)** — the account exists; no bucket or access keys are set up yet. Signed agreements and uploads will go there.
-- **Email (Postmark)** — the account exists; no server, sender domain or API token is set up yet. Invites, password resets and order notifications will go through it.
+- **File storage (Cloudflare R2)** — bucket and access keys set up Dec 1, 2026 (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`). Signed agreements and uploads will go there.
+- **Integration check** — `GET /health/integrations` reports whether Postmark (token works) and R2 (can write and delete a test file) are connected, without showing any key. The same result is printed in the Render logs at startup as `[startup] integrations`.
+- **Email (Postmark)** — server and sender domain set up Dec 1, 2026; token in `POSTMARK_SERVER_TOKEN`. Invites, password resets and order notifications will go through it.
 - **Search engines** — every page stays `noindex` for now, on purpose. Remove it only when LTC says the site should be found.
 - **To do** — require a portal login on portal bookings and turn on the live partner Upcoming list and admin calendar once portal logins exist; daily agenda emails once an email service (Postmark) is set up.
 

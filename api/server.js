@@ -441,6 +441,72 @@ async function highLevelFromBooking(event) {
 
 // ---------- routes ----------
 
+
+// ---------- Integration check (Postmark + R2) ----------
+// GET /health/integrations -> which services are configured and whether a live call works. Never returns key values.
+const POSTMARK_TOKEN = process.env.POSTMARK_SERVER_TOKEN || "";
+const R2 = {
+  account: process.env.R2_ACCOUNT_ID || "",
+  keyId: process.env.R2_ACCESS_KEY_ID || "",
+  secret: process.env.R2_SECRET_ACCESS_KEY || "",
+  bucket: process.env.R2_BUCKET || "",
+};
+let integrationCache = null;
+
+function sha256Hex(s) { return crypto.createHash("sha256").update(s).digest("hex"); }
+function hmacRaw(k, s) { return crypto.createHmac("sha256", k).update(s).digest(); }
+
+// Minimal AWS Signature V4 request to Cloudflare R2 (S3 API, region "auto").
+async function r2Request(method, key, body = "") {
+  const host = `${R2.account}.r2.cloudflarestorage.com`;
+  const path = "/" + [R2.bucket, ...key.split("/")].map(encodeURIComponent).join("/");
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const day = amzDate.slice(0, 8);
+  const payloadHash = sha256Hex(body);
+  const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+  const canonical = [method, path, "", `host:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`, signedHeaders, payloadHash].join("\n");
+  const scope = `${day}/auto/s3/aws4_request`;
+  const toSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256Hex(canonical)].join("\n");
+  let k = hmacRaw("AWS4" + R2.secret, day); k = hmacRaw(k, "auto"); k = hmacRaw(k, "s3"); k = hmacRaw(k, "aws4_request");
+  const signature = crypto.createHmac("sha256", k).update(toSign).digest("hex");
+  return fetch(`https://${host}${path}`, {
+    method,
+    headers: { "x-amz-date": amzDate, "x-amz-content-sha256": payloadHash, Authorization: `AWS4-HMAC-SHA256 Credential=${R2.keyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}` },
+    body: method === "PUT" ? body : undefined,
+  });
+}
+
+async function checkIntegrations() {
+  if (integrationCache && Date.now() - integrationCache.at < 60000) return integrationCache.out;
+  const out = { checkedAt: new Date().toISOString() };
+  // Postmark: GET /server with the server token
+  if (!POSTMARK_TOKEN) out.postmark = { configured: false, missing: ["POSTMARK_SERVER_TOKEN"] };
+  else {
+    try {
+      const r = await fetch("https://api.postmarkapp.com/server", { headers: { Accept: "application/json", "X-Postmark-Server-Token": POSTMARK_TOKEN } });
+      const j = await r.json().catch(() => ({}));
+      out.postmark = r.ok ? { configured: true, ok: true, server: j.Name || null, color: j.Color || null } : { configured: true, ok: false, status: r.status, error: j.Message || "Postmark rejected the token" };
+    } catch (e) { out.postmark = { configured: true, ok: false, error: "Could not reach Postmark" }; }
+  }
+  // R2: write a tiny file, then delete it
+  const missing = Object.entries({ R2_ACCOUNT_ID: R2.account, R2_ACCESS_KEY_ID: R2.keyId, R2_SECRET_ACCESS_KEY: R2.secret, R2_BUCKET: R2.bucket }).filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) out.r2 = { configured: false, missing };
+  else {
+    try {
+      const put = await r2Request("PUT", "health/check.txt", "ok " + out.checkedAt);
+      if (!put.ok) {
+        const t = await put.text().catch(() => "");
+        out.r2 = { configured: true, ok: false, step: "write", status: put.status, error: (t.match(/<Code>([^<]+)<\/Code>/) || [])[1] || "R2 refused the write" };
+      } else {
+        const del = await r2Request("DELETE", "health/check.txt");
+        out.r2 = { configured: true, ok: true, bucket: R2.bucket, write: true, delete: del.ok };
+      }
+    } catch (e) { out.r2 = { configured: true, ok: false, error: "Could not reach R2" }; }
+  }
+  integrationCache = { at: Date.now(), out };
+  return out;
+}
+
 async function route(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const { pathname, searchParams } = url;
@@ -451,6 +517,10 @@ async function route(req, res) {
   }
 
   // Health check for Render
+  if (req.method === "GET" && pathname === "/health/integrations") {
+    return send(req, res, 200, await checkIntegrations());
+  }
+
   if (req.method === "GET" && pathname === "/health") {
     return send(req, res, 200, { ok: true, calConfigured: !!CAL_API_KEY && !CAL_API_KEY.startsWith("PASTE_") });
   }
@@ -607,6 +677,7 @@ http
   })
   .listen(PORT, () => {
     console.log(`ltc-api listening on ${PORT}`);
+    checkIntegrations().then((r) => console.log('[startup] integrations ' + JSON.stringify(r))).catch(() => {});
     // Startup check, visible in the Render logs
     if (!CAL_API_KEY || CAL_API_KEY.startsWith("PASTE_")) return console.warn("[startup] CAL_API_KEY not set");
     resolveWebsiteEvent()
