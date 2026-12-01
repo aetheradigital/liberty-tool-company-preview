@@ -456,9 +456,17 @@ let integrationCache = null;
 function sha256Hex(s) { return crypto.createHash("sha256").update(s).digest("hex"); }
 function hmacRaw(k, s) { return crypto.createHmac("sha256", k).update(s).digest(); }
 
+
+// Accept R2_ACCOUNT_ID as the bare account ID, a host or the full S3 endpoint URL (including EU/FedRAMP jurisdictions).
+function r2Host() {
+  const raw = String(R2.account).trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+  if (/\.r2\.cloudflarestorage\.com$/i.test(raw)) return raw.toLowerCase();
+  return `${raw}.r2.cloudflarestorage.com`;
+}
+
 // Minimal AWS Signature V4 request to Cloudflare R2 (S3 API, region "auto").
 async function r2Request(method, key, body = "") {
-  const host = `${R2.account}.r2.cloudflarestorage.com`;
+  const host = r2Host();
   const path = "/" + [R2.bucket, ...key.split("/")].map(encodeURIComponent).join("/");
   const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");
   const day = amzDate.slice(0, 8);
@@ -501,7 +509,11 @@ async function checkIntegrations() {
         const del = await r2Request("DELETE", "health/check.txt");
         out.r2 = { configured: true, ok: true, bucket: R2.bucket, write: true, delete: del.ok };
       }
-    } catch (e) { out.r2 = { configured: true, ok: false, error: "Could not reach R2" }; }
+    } catch (e) {
+      const acct = String(R2.account).trim();
+      out.r2 = { configured: true, ok: false, error: "Could not reach R2", detail: (e && e.cause && (e.cause.code || e.cause.message)) || (e && e.message) || null, host: r2Host().replace(/^[^.]+/, (m) => (m.length > 6 ? "…" + m.slice(-4) : m)),
+        accountIdLooksRight: /^[0-9a-f]{32}$/i.test(acct.replace(/^https?:\/\//i, "").split(".")[0]) };
+    }
   }
   integrationCache = { at: Date.now(), out };
   return out;
