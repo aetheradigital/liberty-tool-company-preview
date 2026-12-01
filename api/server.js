@@ -241,7 +241,7 @@ function originAllowed(req) {
   return !o || ALLOWED_ORIGINS.includes(o);
 }
 
-// TODO (Clerk): verify the signed-in user's session token here once Clerk is set up.
+// TODO: verify the signed-in user's portal session here once portal logins are built.
 // Until then, booking creation is open to anyone who can reach the allowed origins.
 async function requireUser(_req) {
   return true;
