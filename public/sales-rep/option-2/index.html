@@ -700,7 +700,7 @@ function payAffMonths(L, a) {
 function payStmtNo(p, it) { return 'ST-' + p.key.replace('-', '') + '-' + it.id.toUpperCase(); }
 function payStmtRows(it) {
   var rows = it.kind === 'aff'
-    ? [['Tape Caddies Sold', (it.units || 0) + ' × ' + payUsd(AFF_RATES.c)]].concat(it.t ? [['LTC Trowels Sold', it.t + ' × ' + payUsd(AFF_RATES.t)]] : [], it.s ? [['Broadcast Straps Sold', it.s + ' × ' + payUsd(AFF_RATES.s)]] : [], [['Commission', payUsd(it.base)]])
+    ? [['Tape Caddies Sold', (it.units || 0) + ' × ' + payUsd(AFF_RATES.c)]].concat(it.t ? [['LTC Trowels & Patch Hawks Sold', it.t + ' × ' + payUsd(AFF_RATES.t)]] : [], it.s ? [['Broadcast Straps Sold', it.s + ' × ' + payUsd(AFF_RATES.s)]] : [], [['Commission', payUsd(it.base)]])
     : [['Sales From Your Accounts', payUsd(it.sales)]].concat(it.parts && it.parts.length ? it.parts.map(function (x) { return [x.k, (x.v < 0 ? '−' : '') + payUsd(Math.abs(x.v))]; }) : [['Commission Rate', it.rate + '%']], [['Commission', payUsd(it.base)]]);
   if (it.adj) rows.push(['Adjustment' + (it.note ? ' (' + it.note + ')' : ''), (it.adj > 0 ? '+' : '−') + payUsd(Math.abs(it.adj))]);
   return rows.map(function (r) { return { k: r[0], v: r[1] }; });

@@ -44,6 +44,8 @@ All LTC services are in the **Liberty Tool Company** Render workspace.
 - **Sign-in** — the portals use their own logins, built into the portal app (no outside sign-in service such as Clerk).
 - **Text messages** — no Twilio for now. Cal.com sends its own booking text reminders, and the site's Text Us button goes through HighLevel.
 - **File storage (Cloudflare R2)** — the account exists; no bucket or access keys are set up yet. Signed agreements and uploads will go there.
+- **Email (Postmark)** — the account exists; no server, sender domain or API token is set up yet. Invites, password resets and order notifications will go through it.
+- **Search engines** — every page stays `noindex` for now, on purpose. Remove it only when LTC says the site should be found.
 - **To do** — require a portal login on portal bookings and turn on the live partner Upcoming list and admin calendar once portal logins exist; daily agenda emails once an email service (Postmark) is set up.
 
 - Installer Academy videos live in `public/assets/academy/` (720p H.264 MP4 + a .webp cover each), listed in `ACADEMY` in the website page. Encode new ones with: `ffmpeg -i in.mp4 -vf scale=720:-2 -c:v libx264 -preset veryfast -crf 28 -maxrate 2200k -bufsize 4400k -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart out.mp4`.
