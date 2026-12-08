@@ -104,7 +104,8 @@ def add_gtm(html):
 
 site = add_gtm(site)
 (pub / 'index.html').write_text(site)
-for page in ('privacy', 'terms', 'ambassador-terms'):
+# Campaign landing pages get GTM too (they stay noindex: they're for ad traffic, not search)
+for page in ('privacy', 'terms', 'ambassador-terms', 'contractors', 'dealers', 'ambassadors', 'bundles'):
     p = pub / page / 'index.html'
     p.write_text(add_gtm(p.read_text()))
 (pub / 'option-2' / 'index.html').write_text(
