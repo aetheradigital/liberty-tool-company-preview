@@ -322,7 +322,12 @@ async function loadMeetings(force) {
 
 // Which Cal.com event to use. Website requests fall back to Website Outreach when the
 // team meeting isn't set up yet, so the site never breaks.
+// The website used to fall back to Brandon's personal Website Outreach event. Brandon no longer takes
+// calls, so that is off unless CAL_WEBSITE_FALLBACK=on; with no open team times the site says call/text.
+const WEBSITE_FALLBACK = (process.env.CAL_WEBSITE_FALLBACK || "off").toLowerCase() === "on";
+
 async function bookingTarget(key, websiteFallback) {
+  websiteFallback = websiteFallback && WEBSITE_FALLBACK;
   const m = key && MEETING[key];
   if (m && m.audience !== "invite") {
     const id = (await loadMeetings())[key];
@@ -577,7 +582,7 @@ async function route(req, res) {
     let used = target.key;
     // Website: if a team meeting has no open times (e.g. no host availability yet), offer the
     // Website Outreach calendar instead. The page books whichever meeting it was shown.
-    if (!slotRoute && target.meeting && !out.days.length) {
+    if (!slotRoute && target.meeting && !out.days.length && WEBSITE_FALLBACK) {
       const fb = await bookingTarget(null, true);
       out = await slotsFor(fb.params, days);
       used = fb.key;
