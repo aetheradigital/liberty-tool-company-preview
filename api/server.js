@@ -4,6 +4,7 @@
 const http = require("node:http");
 const crypto = require("node:crypto");
 const BP = require("./calendar-blueprint");
+const HL = require("./highlevel");
 const { provision, V: PROVISION_V } = require("./calendar-provision");
 const MEETING = Object.fromEntries(BP.MEETINGS.map((m) => [m.key, m]));
 const CAL_PROVISION = (process.env.CAL_PROVISION || "off").toLowerCase(); // off | check | apply
@@ -402,46 +403,16 @@ async function bookFor(target, b, source) {
   return { status: 201, body: { ok: true, uid: bk.uid, start: bk.start || start, meeting: target.key } };
 }
 
-// ---------- HighLevel (optional): every booking creates/updates the contact with tags ----------
-const HL_TOKEN = process.env.HIGHLEVEL_TOKEN || "";
-const HL_LOCATION = process.env.HIGHLEVEL_LOCATION_ID || "";
+// ---------- HighLevel: see highlevel.js (no-op until HIGHLEVEL_TOKEN + HIGHLEVEL_LOCATION_ID are set) ----------
+function highLevelFromBooking(event) { return HL.fromCalEvent(event, BP.MEETINGS, BP.TEAMS); }
 
-async function highLevelFromBooking(event) {
-  if (!HL_TOKEN || !HL_LOCATION) return;
-  const p = event.payload || {};
-  const a = (p.attendees || [])[0] || {};
-  if (!a.email) return;
-  const m = BP.MEETINGS.find((x) => x.slug === p.type) || null;
-  const team = m ? BP.TEAMS.find((t) => t.key === m.team) : null;
-  const meta = p.metadata || {};
-  const action = { BOOKING_CREATED: "booked", BOOKING_RESCHEDULED: "rescheduled", BOOKING_CANCELLED: "cancelled", MEETING_ENDED: "met", BOOKING_NO_SHOW_UPDATED: "no-show" }[event.triggerEvent] || "booking";
-  const tags = [
-    `cal ${action}: ${p.title || p.type || "meeting"}`.slice(0, 60),
-    team && `team: ${team.name}`,
-    meta.topic && `buyer: ${meta.topic}`,
-    `source: ${meta.source || "cal.com"}`,
-  ].filter(Boolean);
-  const [firstName, ...rest] = String(a.name || "").trim().split(/\s+/);
-  try {
-    const r = await fetch("https://services.leadconnectorhq.com/contacts/upsert", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${HL_TOKEN}`, Version: "2021-07-28", "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        locationId: HL_LOCATION,
-        email: a.email,
-        firstName: firstName || undefined,
-        lastName: rest.join(" ") || undefined,
-        phone: a.phoneNumber || undefined,
-        companyName: meta.company || undefined,
-        source: meta.source || "Cal.com booking",
-        tags,
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
-    console.log(`[highlevel] ${action} ${a.email}: HTTP ${r.status}`);
-  } catch (e) {
-    console.warn("[highlevel] upsert failed:", e.message);
-  }
+// UTMs for a booking: the body's utm object, or what the page wrote into the notes.
+function bookingUtm(b) {
+  if (b && b.utm && typeof b.utm === "object") return b.utm;
+  const n = String((b && b.notes) || ""), u = {};
+  for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) { const m = n.match(new RegExp(k + "=([^\\s·]+)")); if (m) u[k] = m[1]; }
+  const l = n.match(/(?:Landing page:|landing) (\/[^\s·]*)/); if (l) u.landing = l[1];
+  return u;
 }
 
 // ---------- routes ----------
@@ -609,6 +580,9 @@ async function route(req, res) {
     return send(req, res, 200, await checkIntegrations());
   }
 
+  if (req.method === "GET" && pathname === "/health/highlevel") {
+    return send(req, res, 200, await HL.check());
+  }
   if (req.method === "GET" && pathname === "/health") {
     return send(req, res, 200, { ok: true, calConfigured: !!CAL_API_KEY && !CAL_API_KEY.startsWith("PASTE_") });
   }
@@ -677,7 +651,13 @@ async function route(req, res) {
     if (!target) return send(req, res, 404, { error: "Unknown meeting" });
     const source = bookRoute ? "portal" : "libertytoolcompany.com";
     const out = await bookFor(target, b, source);
-    if (out.status === 201) bookingMail(target, b, out, source); // fire and forget; the booking already exists
+    if (out.status === 201) {
+      bookingMail(target, b, out, source); // fire and forget; the booking already exists
+      if (source !== "portal") {
+        const when = out.body.start ? new Date(out.body.start).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: SALES_TZ }) + " PT" : "";
+        HL.fromWebsiteBooking({ meetingKey: target.key, meetingTitle: (target.meeting && target.meeting.title) || "Website Outreach", when, b, utm: bookingUtm(b) });
+      }
+    }
     return send(req, res, out.status, out.body);
   }
 
@@ -705,6 +685,7 @@ async function route(req, res) {
     const rows = [...fields, ["Page", String((b && b.page) || "").slice(0, 200)], ...utmRows(b && b.utm), ["Received", new Date().toLocaleString("en-US", { timeZone: SALES_TZ }) + " PT"]];
     const ok = await sendSalesMail(`Website: ${form}${name ? " · " + name : ""}`, form, rows, email);
     console.log(`[lead] ${form} ${ok ? "emailed" : "NOT emailed"}`);
+    HL.fromWebsiteForm({ form, fields, utm: b && b.utm, page: b && b.page });
     return send(req, res, ok ? 200 : 502, ok ? { ok: true } : { error: "We couldn't send that. Please call or text 239-744-8403." });
   }
 

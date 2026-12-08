@@ -120,7 +120,7 @@
       var btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Booking…';
       api('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
         meeting: usedMeeting || cur.key, start: slot, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'),
-        notes: extra.join('\n'), topic: cur.topic, timeZone: userTz(), website: v('website') }) })
+        notes: extra.join('\n'), topic: cur.topic, timeZone: userTz(), website: v('website'), utm: utm }) })
         .then(function () {
           push('lp_booking_complete', { lp_campaign: CAMPAIGN, lp_meeting: cur.key });
           form.hidden = true; box.querySelector('.picker').hidden = true; if (seg) seg.hidden = true;

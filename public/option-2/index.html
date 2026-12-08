@@ -1776,7 +1776,7 @@ class Component extends DCLogic {
             var notes = [v('btype') && 'Business Type: ' + v('btype'), v('locs') && 'Locations: ' + v('locs'), v('state') && 'State: ' + v('state'), v('lines') && 'Lines Carried Now: ' + v('lines'), v('notes') && '\n' + v('notes')].filter(Boolean).join('\n');
             var tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) {}
             self.setState({ dBooking: true, dBookErr: '' });
-            calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.dMeeting || MEETING_FOR.retail, start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: [notes, ltcUtmLine()].filter(Boolean).join('\n'), topic: 'Distributor Program', timeZone: tz, website: v('website') }) })
+            calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.dMeeting || MEETING_FOR.retail, start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: [notes, ltcUtmLine()].filter(Boolean).join('\n'), topic: 'Distributor Program', timeZone: tz, website: v('website'), utm: ltcUtm() }) })
               .then(function () { self.setState({ dBooking: false, dStep: 3, dBooked: start }); self.loadDist(); })
               .catch(function (err) {
                 var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || '');
@@ -1848,7 +1848,7 @@ class Component extends DCLogic {
         if (!v('name') || !v('email')) return self.setState({ bookErr: 'Please add your name and email.' });
         var tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) {}
         self.setState({ booking: true, bookErr: '' });
-        calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.calMeeting || MEETING_FOR[s.buyer] || '', start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: [v('notes'), ltcUtmLine()].filter(Boolean).join('\n'), topic: buyer.label, timeZone: tz, website: v('website') }) })
+        calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.calMeeting || MEETING_FOR[s.buyer] || '', start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: [v('notes'), ltcUtmLine()].filter(Boolean).join('\n'), topic: buyer.label, timeZone: tz, website: v('website'), utm: ltcUtm() }) })
           .then(function () { self.setState({ booking: false, step: 3, booked: start }); self.loadCal(); })
           .catch(function (err) {
             var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || '');
