@@ -21,9 +21,12 @@ const COMMON = {
   bookingWindow: { type: "calendarDays", value: 30, rolling: true },
 };
 
-// Placeholder hosts until real rosters are added in Cal.com (Cal.com usernames or emails in the org).
+// Who takes the calls (Cal.com usernames or emails in the org). Kristin leads every meeting for now;
+// sales hires are added to the LTC Sales team in Cal.com and join the rotation automatically.
 // Teams are created without the API key's account, then these people are added to every team.
-const DEFAULT_HOSTS = (process.env.CAL_DEFAULT_HOSTS || "brandon").split(",").map((x) => x.trim()).filter(Boolean);
+const DEFAULT_HOSTS = (process.env.CAL_DEFAULT_HOSTS || "kristin").split(",").map((x) => x.trim()).filter(Boolean);
+// People to take OFF every team (Brandon doesn't lead calls). Applied only with CAL_PROVISION=apply.
+const REMOVE_HOSTS = (process.env.CAL_REMOVE_HOSTS || "brandon").split(",").map((x) => x.trim()).filter(Boolean);
 
 const TEAMS = [
   {
@@ -448,4 +451,4 @@ const WORKFLOWS = {
 // Cal.com sends every booking event here; ltc-api logs it and (when configured) updates HighLevel.
 const WEBHOOK_TRIGGERS = ["BOOKING_CREATED", "BOOKING_RESCHEDULED", "BOOKING_CANCELLED", "MEETING_ENDED", "BOOKING_NO_SHOW_UPDATED"];
 
-module.exports = { TZ, COMMON, DEFAULT_HOSTS, TEAMS, MEETINGS, WORKFLOWS, WEBHOOK_TRIGGERS };
+module.exports = { TZ, COMMON, DEFAULT_HOSTS, REMOVE_HOSTS, TEAMS, MEETINGS, WORKFLOWS, WEBHOOK_TRIGGERS };

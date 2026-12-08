@@ -44,12 +44,16 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
   report.orgId = orgId;
   report.userId = me.id;
 
-  // Placeholder hosts (Brandon until rosters are filled in)
+  // Who leads the calls, and who comes off every team
   let hosts = [];
+  let removeUsers = [];
   try {
     const users = await getList(cal, `/organizations/${orgId}/users`);
     const uname = (u) => [u.username, u.profile && u.profile.username, u.email, (u.email || "").split("@")[0]].filter(Boolean).map((x) => String(x).toLowerCase());
     hosts = BP.DEFAULT_HOSTS.map((h) => users.find((u) => uname(u).includes(h.toLowerCase()))).filter(Boolean);
+    removeUsers = BP.REMOVE_HOSTS.map((h) => users.find((u) => uname(u).includes(h.toLowerCase()))).filter(Boolean)
+      .filter((u) => !hosts.find((x) => x.id === u.id));
+    if (removeUsers.length) log(`[provision] to remove from teams: ${removeUsers.map((u) => `${u.username || u.email} (${u.id})`).join(", ")}`);
     const missing = BP.DEFAULT_HOSTS.filter((h) => !hosts.find((u) => uname(u).includes(h.toLowerCase())));
     log(`[provision] hosts: ${hosts.map((u) => `${u.username || u.email} (${u.id})`).join(", ") || "none found"}${missing.length ? `; not in org: ${missing.join(", ")}` : ""}`);
   } catch (e) {
@@ -95,6 +99,7 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
       continue;
     }
     team.members = members.map((m) => m.userId);
+    team.memberships = members;
     for (const uid of hostIds) {
       if (team.members.includes(uid)) continue;
       if (!apply) { team.addMembers = (team.addMembers || []).concat(uid); continue; }
@@ -104,6 +109,42 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
         log(`[provision] added user ${uid} to ${t.slug}`);
       } catch (e) {
         fail(`add user ${uid} to ${t.slug}`, e);
+      }
+    }
+  }
+
+  // Take people off teams (after the leads are on): make a lead the team owner first, then remove
+  for (const t of BP.TEAMS) {
+    const team = report.teams[t.key];
+    if (!team.id || !removeUsers.length) continue;
+    let members = [];
+    try {
+      members = await getList(cal, `/organizations/${orgId}/teams/${team.id}/memberships`);
+    } catch (e) {
+      fail(`list members of ${t.slug}`, e);
+      continue;
+    }
+    const leaving = members.filter((m) => removeUsers.find((u) => u.id === m.userId));
+    if (!leaving.length) continue;
+    if (!apply) { team.removeMembers = leaving.map((m) => m.userId); continue; }
+    const staying = members.filter((m) => !leaving.includes(m));
+    if (!staying.length) { fail(`remove from ${t.slug}`, new Error("nobody else would be left on the team")); continue; }
+    if (!staying.some((m) => String(m.role).toUpperCase() === "OWNER")) {
+      const lead = staying.find((m) => hostIds.includes(m.userId)) || staying[0];
+      try {
+        await cal(`/organizations/${orgId}/teams/${team.id}/memberships/${lead.id}`, { method: "PATCH", body: { role: "OWNER", accepted: true } });
+        log(`[provision] made user ${lead.userId} owner of ${t.slug}`);
+      } catch (e) {
+        fail(`make user ${lead.userId} owner of ${t.slug}`, e);
+        continue;
+      }
+    }
+    for (const m of leaving) {
+      try {
+        await cal(`/organizations/${orgId}/teams/${team.id}/memberships/${m.id}`, { method: "DELETE" });
+        log(`[provision] removed user ${m.userId} from ${t.slug}`);
+      } catch (e) {
+        fail(`remove user ${m.userId} from ${t.slug}`, e);
       }
     }
   }
