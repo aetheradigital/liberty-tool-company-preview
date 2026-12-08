@@ -125,6 +125,7 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
       continue;
     }
     const leaving = members.filter((m) => removeUsers.find((u) => u.id === m.userId));
+    team.allMembers = members.map((m) => m.userId);
     if (!leaving.length) continue;
     if (!apply) { team.removeMembers = leaving.map((m) => m.userId); continue; }
     const staying = members.filter((m) => !leaving.includes(m));
@@ -140,11 +141,21 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
       }
     }
     for (const m of leaving) {
+      const del = () => cal(`/organizations/${orgId}/teams/${team.id}/memberships/${m.id}`, { method: "DELETE" });
       try {
-        await cal(`/organizations/${orgId}/teams/${team.id}/memberships/${m.id}`, { method: "DELETE" });
+        try {
+          await del();
+        } catch (e) {
+          // Cal.com won't let the key's own account leave a team it owns: step down to member, then leave
+          if (m.userId !== me.id) throw e;
+          await cal(`/organizations/${orgId}/teams/${team.id}/memberships/${m.id}`, { method: "PATCH", body: { role: "MEMBER" } });
+          await del();
+        }
         log(`[provision] removed user ${m.userId} from ${t.slug}`);
       } catch (e) {
-        fail(`remove user ${m.userId} from ${t.slug}`, e);
+        // Still on the team: keep them off every meeting's host list instead
+        team.excludeHosts = (team.excludeHosts || []).concat(m.userId);
+        log(`[provision] user ${m.userId} stays on ${t.slug} (${e.message}); taking them off its meetings as a host`);
       }
     }
   }
@@ -189,6 +200,36 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
       }
     }
     report.meetings[m.key] = ev ? { id: ev.id, team: m.team, slug: m.slug, existed, url: ev.bookingUrl } : { missing: true, team: m.team, slug: m.slug };
+  }
+
+  // Meetings in teams where someone must not be booked: explicit hosts = everyone else on the team
+  for (const t of BP.TEAMS) {
+    const team = report.teams[t.key];
+    if (!team.id || !(team.excludeHosts && team.excludeHosts.length)) continue;
+    let members = [];
+    try {
+      members = (await getList(cal, `/organizations/${orgId}/teams/${team.id}/memberships`)).map((m) => m.userId);
+    } catch (e) {
+      fail(`list members of ${t.slug}`, e);
+      continue;
+    }
+    const hostsFor = members.filter((u) => !team.excludeHosts.includes(u));
+    if (!hostsFor.length) { fail(`hosts for ${t.slug}`, new Error("nobody left to host")); continue; }
+    for (const m of BP.MEETINGS.filter((x) => x.team === t.key)) {
+      const ev = report.meetings[m.key];
+      if (!ev || !ev.id) continue;
+      if (!apply) { ev.setHosts = hostsFor; continue; }
+      try {
+        await cal(`/organizations/${orgId}/teams/${team.id}/event-types/${ev.id}`, {
+          method: "PATCH",
+          version: V.eventTypes,
+          body: { assignAllTeamMembers: false, hosts: hostsFor.map((userId) => ({ userId, mandatory: false, priority: "medium" })) },
+        });
+        log(`[provision] ${t.slug}/${m.slug}: hosts set to ${hostsFor.join(", ")}`);
+      } catch (e) {
+        fail(`set hosts on ${m.slug}`, e);
+      }
+    }
   }
 
   // Workflows (per team)
