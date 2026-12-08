@@ -1049,8 +1049,9 @@ input[type=range]{accent-color:#B31942}
         <div role="status" style="padding: 40px 28px 44px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px">
           <div style="width: 72px; height: 72px; border-radius: 50%; background: #2E7D4F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><path d="M4 12.5l5 5L20 6.5"></path></svg></div>
           <h3 style="margin: 0; font-family: Poppins, sans-serif; font-weight: 800; font-size: 29px; line-height: 1; text-transform: uppercase; color: #0A35C8">Thanks, {{amb2.first}}! You're On The List.</h3>
-          <p style="margin: 0; max-width: 480px; font-size: 16px; line-height: 1.6; color: #3B4658">We got your application and we'll be reaching out soon. Keep an eye on your email and phone for your personal link and next steps.</p>
-          <button type="button" onClick="{{amb2.close}}" style="margin-top: 8px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 10px; background: #0A35C8; color: #FFFFFF; cursor: pointer; font-family: Poppins, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase">Back To The Site</button>
+          <p style="margin: 0; max-width: 480px; font-size: 16px; line-height: 1.6; color: #3B4658">We got your application. Next, book a quick call so we can set up your personal link. Pick a time below.</p>
+          <button type="button" onClick="{{amb2.book}}" style="margin-top: 8px; min-height: 52px; padding: 0 24px; border: 0; border-radius: 10px; background: #B31942; color: #FFFFFF; cursor: pointer; font-family: Poppins, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase">Pick A Time For Your Ambassador Call →</button>
+          <button type="button" onClick="{{amb2.close}}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: transparent; color: #0A35C8; cursor: pointer; font-family: Poppins, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; text-decoration: underline">Back To The Site</button>
         </div>
       </sc-if>
     </div>
@@ -1466,6 +1467,33 @@ var LTC_API = window.LTC_API_BASE || 'https://ltc-api-z2o9.onrender.com';
 var CAL_TZ = 'America/Los_Angeles';
 function calDayLabel(date) { var d = new Date(date + 'T12:00:00Z'); return { dow: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }), md: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) }; }
 function calTime(iso) { return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: CAL_TZ }); }
+// Website forms -> LTC API -> email to sales@libertytoolcompany.com (Postmark)
+function ltcUtm() { var u = {}; try { u = JSON.parse(sessionStorage.getItem('ltc_utm') || '{}'); } catch (x) {} try { var q = new URLSearchParams(location.search); ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) { if (q.get(k)) u[k] = q.get(k).slice(0, 120); }); if (!u.landing) u.landing = location.pathname; sessionStorage.setItem('ltc_utm', JSON.stringify(u)); } catch (x) {} return u; }
+ltcUtm();
+function ltcUtmLine() { var u = ltcUtm(), parts = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].filter(function (k) { return u[k]; }).map(function (k) { return k + '=' + u[k]; }); return parts.length ? 'Ad tracking: ' + parts.join(' · ') + (u.landing ? ' · landing ' + u.landing : '') : ''; }
+function ltcFormFields(f) {
+  var out = [], seen = {};
+  if (!f || !f.querySelectorAll) return out;
+  Array.prototype.forEach.call(f.querySelectorAll('input, select, textarea'), function (x) {
+    if (x.type === 'submit' || x.type === 'button' || x.name === 'website') return;
+    if ((x.type === 'radio' || x.type === 'checkbox') && !x.checked) return;
+    var v = String(x.value || '').trim(); if (!v) return;
+    var k = '', fs = x.closest('fieldset'), lg = fs && fs.querySelector('legend'), lab = x.closest('label');
+    if ((x.type === 'radio' || x.type === 'checkbox') && lg) k = lg.textContent;
+    else if (lab && x.type === 'checkbox') k = lab.textContent;
+    else if (lab) k = Array.prototype.map.call(lab.childNodes, function (n) { return n.nodeType === 3 ? n.textContent : ''; }).join(' ');
+    k = String(k || x.name || x.type || 'Field').replace(/\s+/g, ' ').replace(/\s*\*\s*$/, '').trim().slice(0, 80);
+    if (x.type === 'checkbox' && v === 'on') v = 'Yes';
+    if (seen[k] != null) out[seen[k]][1] += ', ' + v; else { seen[k] = out.length; out.push([k, v]); }
+  });
+  return out;
+}
+function ltcLead(form, f) {
+  if (!window.fetch) return Promise.resolve();
+  var fields = ltcFormFields(f), hp = f && f.elements && f.elements.website ? f.elements.website.value : '';
+  return fetch(LTC_API + '/api/forms/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ form: form, fields: fields, page: location.pathname, utm: ltcUtm(), website: hp }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }); }).catch(function () {});
+}
 function calFetch(path, opts) { return fetch(LTC_API + path, opts).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || 'Request failed'); e.status = r.status; throw e; } return j; }); }); }
 var FAQS = [
   { q: 'What Does Liberty Tool Company Sell?', a: 'Liberty Tool Company sells jobsite tools for installers, including the Tape Caddy, LTC trowels, the Broadcast Strap and Crew Kits. The tools are built on jobsites by a veteran-owned, family-operated team and are made in the USA.' },
@@ -1591,7 +1619,7 @@ class Component extends DCLogic {
     out.isBA = !!out.isBA; out.isVideo = !!out.isVideo; out.videoSrc = out.videoSrc || ''; out.poster = out.poster || ''; out.isPhoto = !out.isBA && !out.isVideo;
     out.ba = s.ba; out.baClip = 100 - s.ba; out.onBa = function (e) { self.setState({ ba: Number(e.target.value) }); };
     out.canSheet = !!key; out.sheetDone = !!(key && s.sheets[key]); out.sheetOpen = out.canSheet && !out.sheetDone; out.sheetName = nm || '';
-    out.sendSheet = function (e) { if (e && e.preventDefault) e.preventDefault(); var x = Object.assign({}, s.sheets); x[key] = true; self.setState({ sheets: x }); };
+    out.sendSheet = function (e) { if (e && e.preventDefault) e.preventDefault(); ltcLead('Data Sheet Request' + (nm ? ': ' + nm : ''), e && e.target); var x = Object.assign({}, s.sheets); x[key] = true; self.setState({ sheets: x }); };
     return out;
   }
   renderVals() {
@@ -1670,7 +1698,7 @@ class Component extends DCLogic {
           msg: cur[0] === 'CA' ? 'Home base. Every order ships from our shop at 712 W. Cienega Ave, Unit A, San Dimas, with tracking sent when it leaves.' : 'Yes, we ship to ' + cur[1] + '. Orders leave our San Dimas, CA shop with tracking sent when they ship. Rather pick it up local? Drop your zip below and we\u2019ll text you the closest dealer.',
           stock: function () { self.setState({ buyer: 'retail', step: 1, note: 'Interested in carrying LTC tools in ' + cur[1] + '.' }); },
           asking: !s.wtbSent, sent: s.wtbSent,
-          submit: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ wtbSent: true }); }
+          submit: function (e) { if (e && e.preventDefault) e.preventDefault(); ltcLead('Where To Buy: Text Me The Closest Dealer', e && e.target); self.setState({ wtbSent: true }); }
         };
       })(),
       rev: (function () {
@@ -1708,7 +1736,7 @@ class Component extends DCLogic {
         open: !s.careerSent, sent: s.careerSent, role: s.role,
         roles: JOBS.map(function (j) { return { title: j.title, selected: j.title === s.role }; }),
         onRole: function (e) { self.setState({ role: e.target.value }); },
-        submit: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ careerSent: true }); }
+        submit: function (e) { if (e && e.preventDefault) e.preventDefault(); ltcLead('Job Application', e && e.target); self.setState({ careerSent: true }); }
       },
       text: {
         open: s.textOpen, expanded: s.textOpen ? 'true' : 'false', label: s.textOpen ? 'Close' : 'Text Us',
@@ -1748,7 +1776,7 @@ class Component extends DCLogic {
             var notes = [v('btype') && 'Business Type: ' + v('btype'), v('locs') && 'Locations: ' + v('locs'), v('state') && 'State: ' + v('state'), v('lines') && 'Lines Carried Now: ' + v('lines'), v('notes') && '\n' + v('notes')].filter(Boolean).join('\n');
             var tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) {}
             self.setState({ dBooking: true, dBookErr: '' });
-            calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.dMeeting || MEETING_FOR.retail, start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: notes, topic: 'Distributor Program', timeZone: tz, website: v('website') }) })
+            calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.dMeeting || MEETING_FOR.retail, start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: [notes, ltcUtmLine()].filter(Boolean).join('\n'), topic: 'Distributor Program', timeZone: tz, website: v('website') }) })
               .then(function () { self.setState({ dBooking: false, dStep: 3, dBooked: start }); self.loadDist(); })
               .catch(function (err) {
                 var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || '');
@@ -1762,7 +1790,18 @@ class Component extends DCLogic {
       amb2: {
         open: s.ambOpen, form: !s.ambSent, sent: s.ambSent, first: s.ambName,
         close: function () { self.setState({ ambOpen: false }); },
-        submit: function (e) { if (e && e.preventDefault) e.preventDefault(); var f = e && e.target; var n = ''; try { n = (f.elements.namedItem('ambname').value || '').trim().split(' ')[0]; } catch (x) {} self.setState({ ambSent: true, ambName: n || 'there' }); },
+        submit: function (e) { if (e && e.preventDefault) e.preventDefault(); var f = e && e.target; var n = '', g = function (k) { try { return String(f.elements.namedItem(k).value || '').trim(); } catch (x) { return ''; } }; n = g('ambname').split(' ')[0]; self.ambLead = { name: g('ambname'), email: g('ambemail'), phone: g('ambphone'), handle: g('ambhandle') }; ltcLead('Ambassador Application', f); self.setState({ ambSent: true, ambName: n || 'there' }); },
+        book: function () {
+          var a = self.ambLead || {};
+          self.setState({ ambOpen: false, buyer: 'ambassador', step: 1, note: 'Ambassador application sent' + (a.handle ? ' (' + a.handle + ')' : '') + '. Booking my ambassador call.' });
+          setTimeout(function () { var sec = document.getElementById('schedule'); if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth' }); }, 300);
+          // The details form shows after a time is picked: fill in what they already gave us as soon as it appears.
+          var tries = 0, iv = setInterval(function () {
+            var form = document.querySelector('#schedule form'); tries++;
+            if (form && form.elements.email) { clearInterval(iv); ['name', 'email', 'phone'].forEach(function (k) { var el = form.elements[k]; if (el && !el.value && a[k]) el.value = a[k]; }); }
+            else if (tries > 600) clearInterval(iv);
+          }, 500);
+        },
         roles: ['Flooring or coating installer', 'Contractor or business owner', 'Supply house or store staff', 'Content creator in the trades', 'Other'],
         years: ['Less than 1 year', '1\u20133 years', '3\u20135 years', '5\u201310 years', '10+ years'],
         followers: ['Under 1,000', '1,000\u20135,000', '5,000\u201325,000', '25,000\u2013100,000', '100,000+'],
@@ -1809,7 +1848,7 @@ class Component extends DCLogic {
         if (!v('name') || !v('email')) return self.setState({ bookErr: 'Please add your name and email.' });
         var tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) {}
         self.setState({ booking: true, bookErr: '' });
-        calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.calMeeting || MEETING_FOR[s.buyer] || '', start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: v('notes'), topic: buyer.label, timeZone: tz, website: v('website') }) })
+        calFetch('/api/cal/website/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting: s.calMeeting || MEETING_FOR[s.buyer] || '', start: start, name: v('name'), email: v('email'), phone: v('phone'), company: v('company'), notes: [v('notes'), ltcUtmLine()].filter(Boolean).join('\n'), topic: buyer.label, timeZone: tz, website: v('website') }) })
           .then(function () { self.setState({ booking: false, step: 3, booked: start }); self.loadCal(); })
           .catch(function (err) {
             var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || '');

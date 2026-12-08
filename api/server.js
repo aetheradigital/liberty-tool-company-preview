@@ -447,6 +447,77 @@ async function highLevelFromBooking(event) {
 // ---------- routes ----------
 
 
+// ---------- Email to sales (Postmark) ----------
+// Every website booking and every website form sends a notification to SALES_NOTIFY_EMAIL.
+const SALES_NOTIFY_EMAIL = process.env.SALES_NOTIFY_EMAIL || "sales@libertytoolcompany.com";
+const MAIL_FROM = process.env.MAIL_FROM || "Liberty Tool Company <portal@libertytoolcompany.com>";
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+function mailHtml(title, rows, footer) {
+  const tr = rows
+    .filter((r) => r && r[1] != null && String(r[1]).trim() !== "")
+    .map((r) => `<tr><td style="padding:8px 12px;border-bottom:1px solid #E6EAF4;color:#5A6478;vertical-align:top;white-space:nowrap">${esc(r[0])}</td><td style="padding:8px 12px;border-bottom:1px solid #E6EAF4;color:#071A52;white-space:pre-wrap">${esc(r[1])}</td></tr>`)
+    .join("");
+  return `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto"><div style="background:#0A35C8;color:#fff;padding:18px 22px;font-size:18px;font-weight:bold">${esc(title)}</div><table style="width:100%;border-collapse:collapse;font-size:14px;background:#fff">${tr}</table><p style="color:#5A6478;font-size:12px;padding:12px 4px">${esc(footer || "Sent automatically from libertytoolcompany.com.")}</p></div>`;
+}
+function mailText(title, rows) {
+  return [title, "", ...rows.filter((r) => r && r[1] != null && String(r[1]).trim() !== "").map((r) => `${r[0]}: ${r[1]}`), "", "Sent automatically from libertytoolcompany.com."].join("\n");
+}
+async function sendSalesMail(subject, title, rows, replyTo) {
+  if (!process.env.POSTMARK_SERVER_TOKEN) { console.warn("[mail] POSTMARK_SERVER_TOKEN not set; skipped:", subject); return false; }
+  try {
+    const r = await fetch("https://api.postmarkapp.com/email", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json", "X-Postmark-Server-Token": process.env.POSTMARK_SERVER_TOKEN },
+      body: JSON.stringify({
+        From: MAIL_FROM,
+        To: SALES_NOTIFY_EMAIL,
+        ...(replyTo && /^\S+@\S+\.\S+$/.test(replyTo) ? { ReplyTo: replyTo } : {}),
+        Subject: String(subject).slice(0, 200),
+        HtmlBody: mailHtml(title, rows),
+        TextBody: mailText(title, rows),
+        MessageStream: "outbound",
+        Tag: "website",
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || (j.ErrorCode && j.ErrorCode !== 0)) { console.warn(`[mail] failed HTTP ${r.status}: ${j.Message || ""}`); return false; }
+    console.log(`[mail] sent to sales: ${subject}`);
+    return true;
+  } catch (e) {
+    console.warn("[mail] error:", e.message);
+    return false;
+  }
+}
+function utmRows(u) {
+  u = u && typeof u === "object" ? u : {};
+  const parts = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].filter((k) => u[k]).map((k) => `${k}=${String(u[k]).slice(0, 120)}`);
+  return [["Landing page", u.landing ? String(u.landing).slice(0, 200) : ""], ["Ad tracking", parts.join(" · ")]];
+}
+function bookingMail(target, b, out, source) {
+  const start = out.body && out.body.start;
+  const when = start ? new Date(start).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: SALES_TZ }) + " PT" : "";
+  const title = (target.meeting && target.meeting.title) || (target.key === "website-outreach" ? "Website Outreach" : target.key);
+  const name = String(b.name || "").trim().slice(0, 120);
+  const rows = [
+    ["Meeting", title],
+    ["When", when],
+    ["Topic", String(b.topic || "").slice(0, 80)],
+    ["Name", name],
+    ["Email", String(b.email || "").slice(0, 200)],
+    ["Phone", String(b.phone || "").slice(0, 40)],
+    ["Company", String(b.company || b.account || "").slice(0, 160)],
+    ["Their time zone", String(b.timeZone || "").slice(0, 60)],
+    ["Notes", String(b.notes || "").slice(0, 2000)],
+    ["Booked from", source],
+    ["Cal.com booking", out.body && out.body.uid ? out.body.uid : ""],
+  ];
+  return sendSalesMail(`New booking: ${title}${name ? " · " + name : ""}${when ? " · " + when : ""}`, `New ${title} booked`, rows, b.email);
+}
+
 // ---------- Integration check (Postmark + R2) ----------
 // GET /health/integrations -> which services are configured and whether a live call works. Never returns key values.
 const POSTMARK_TOKEN = process.env.POSTMARK_SERVER_TOKEN || "";
@@ -604,8 +675,37 @@ async function route(req, res) {
     if (b && b.website) return send(req, res, 200, { ok: true }); // bot filled the hidden field
     const target = await bookingTarget(bookRoute ? bookRoute[1] : b.meeting, !bookRoute);
     if (!target) return send(req, res, 404, { error: "Unknown meeting" });
-    const out = await bookFor(target, b, bookRoute ? "portal" : "libertytoolcompany.com");
+    const source = bookRoute ? "portal" : "libertytoolcompany.com";
+    const out = await bookFor(target, b, source);
+    if (out.status === 201) bookingMail(target, b, out, source); // fire and forget; the booking already exists
     return send(req, res, out.status, out.body);
+  }
+
+  // Website forms (ambassador application, careers, data sheet, where-to-buy) -> email to sales
+  // Body: { form, fields: [[label, value], ...], page?, utm?, website? (honeypot) }
+  if (req.method === "POST" && pathname === "/api/forms/lead") {
+    if (!originAllowed(req)) return send(req, res, 403, { error: "Origin not allowed" });
+    if (rateLimited(req)) return send(req, res, 429, { error: "Too many requests. Please call or text 239-744-8403." });
+    let b;
+    try {
+      b = JSON.parse((await readBody(req, 30000)).toString("utf8"));
+    } catch {
+      return send(req, res, 400, { error: "Invalid JSON" });
+    }
+    if (b && b.website) return send(req, res, 200, { ok: true }); // bot filled the hidden field
+    const form = String((b && b.form) || "Website form").trim().slice(0, 100);
+    const fields = (Array.isArray(b && b.fields) ? b.fields : [])
+      .filter((f) => Array.isArray(f) && f.length >= 2)
+      .slice(0, 40)
+      .map((f) => [String(f[0] || "Field").trim().slice(0, 80), String(f[1] == null ? "" : f[1]).trim().slice(0, 3000)])
+      .filter((f) => f[1]);
+    if (!fields.length) return send(req, res, 400, { error: "The form was empty." });
+    const email = (fields.find((f) => /^\S+@\S+\.\S+$/.test(f[1])) || [])[1] || "";
+    const name = (fields.find((f) => /name/i.test(f[0])) || [])[1] || "";
+    const rows = [...fields, ["Page", String((b && b.page) || "").slice(0, 200)], ...utmRows(b && b.utm), ["Received", new Date().toLocaleString("en-US", { timeZone: SALES_TZ }) + " PT"]];
+    const ok = await sendSalesMail(`Website: ${form}${name ? " · " + name : ""}`, form, rows, email);
+    console.log(`[lead] ${form} ${ok ? "emailed" : "NOT emailed"}`);
+    return send(req, res, ok ? 200 : 502, ok ? { ok: true } : { error: "We couldn't send that. Please call or text 239-744-8403." });
   }
 
   // List the account's event types (e.g. "Partner Intro Call")
