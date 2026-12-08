@@ -5,7 +5,8 @@
 //
 // Pipelines are found by name, so they can be built in HighLevel without code changes:
 //   contains "Contractor"              -> contractor leads (installer demo bookings)
-//   contains "Distributor" or "Dealer" -> distributor / store leads (and enterprise, if no Enterprise pipeline)
+//   contains "Distribut…" or "Dealer"  -> distributor / store leads (and enterprise, if no Enterprise pipeline)
+//   (LTC's account: Contractors, Distribution, Enterprise Big Box Retail, Affiliate Marketing)
 //   contains "Enterprise"              -> multi-location / company-account leads
 //   contains "Ambassador"              -> ambassador applications and calls
 // The new opportunity goes in the first stage whose name matches the step (e.g. "Booked", "Applied"),
@@ -47,8 +48,8 @@ async function pipelines() {
 function pickPipeline(list, kind) {
   const by = (re) => list.find((p) => re.test(p.name || ""));
   if (kind === "contractor") return by(/contractor|installer/i);
-  if (kind === "distributor") return by(/distributor|dealer|retail/i);
-  if (kind === "enterprise") return by(/enterprise|multi.?location|company account/i) || by(/distributor|dealer/i);
+  if (kind === "distributor") return by(/distribut|dealer/i);
+  if (kind === "enterprise") return by(/enterprise|multi.?location|company account/i) || by(/distribut|dealer/i);
   if (kind === "ambassador") return by(/ambassador|affiliate/i);
   return null;
 }
