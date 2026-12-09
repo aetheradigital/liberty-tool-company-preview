@@ -139,6 +139,15 @@
 
   // ---------- ambassador earnings illustration ----------
   var rng = document.getElementById('amb-range');
+  // $350 and $750 model buttons set the slider.
+  Array.prototype.forEach.call(document.querySelectorAll('.amb-tier'), function (b) {
+    b.addEventListener('click', function () {
+      if (!rng) return;
+      rng.value = b.getAttribute('data-caddies');
+      rng.dispatchEvent(new Event('input', { bubbles: true }));
+      Array.prototype.forEach.call(document.querySelectorAll('.amb-tier'), function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
   if (rng) {
     var out = document.getElementById('amb-out'), cnt = document.getElementById('amb-count');
     var upd = function () { var n = Number(rng.value); cnt.textContent = n; out.textContent = '$' + (n * 10).toLocaleString('en-US'); };
