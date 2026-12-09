@@ -130,3 +130,21 @@ footer.ft a{color:#C9D6FF}
 .mcta .btn{width:100%}
 @media (max-width:700px){.mcta{display:block}body{padding-bottom:84px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Ambassador earning models */
+.amb-tiers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.amb-tier{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;font:inherit}
+.amb-tier b{font-family:Poppins,sans-serif;font-weight:800;font-size:28px;line-height:1}
+.amb-tier span{font-size:13px;color:#C9D6FF;font-weight:600}
+.amb-tier em{font-style:normal;font-size:12.5px;color:#E3E9FF;margin-top:4px}
+.amb-tier:hover,.amb-tier.on{background:#fff;color:#071A52;border-color:#fff}
+.amb-tier:hover span,.amb-tier.on span,.amb-tier:hover em,.amb-tier.on em{color:#4A5578}
+@media(max-width:520px){.amb-tiers{grid-template-columns:1fr}}
+/* Spacing fixes (dealer page review, Dec 8) */
+.grid+.grid{margin-top:18px}
+.card a{overflow-wrap:break-word}
+.grid>.card{display:flex;flex-direction:column}
+.grid>.card .btn{align-self:flex-start;margin-top:auto!important}
+.grid>.card p+.btn{margin-top:16px!important}
+.sec-h+details,.lead+details{margin-top:28px}
+.book>div:last-child{position:sticky;top:92px}
+@media (max-width:700px){section{padding-top:56px}.book>div:last-child{position:static}.grid+.grid{margin-top:14px}}
