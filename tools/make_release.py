@@ -156,7 +156,7 @@ Liberty Tool Company was founded by Dick Szymanski, a veteran, and his son Brand
 ## Products and prices (USD, retail)
 
 - The Tape Caddy holds masking tape at one fixed height so every line matches: The Lowboy (4 mm) $89, 2-Inch Caddy $89, 4-Inch Caddy $99, 6-Inch Caddy $119
-- Crew Kits: Cove System (4-Inch + 6-Inch) $205, Double Down Duo (Lowboy + 4-Inch) $180, Triple Threat (Lowboy, 4-Inch, 6-Inch) $295, 4-Score Complete Kit (all four) $389
+- Crew Kits: Cove System (4-Inch + 6-Inch) $205, Double Down Duo (Lowboy + 4-Inch) $175, Triple Threat (Lowboy, 4-Inch, 6-Inch) $289, 4-Score Complete Kit (all four) $375
 - LTC trowels: 6" Snub Flat Hanging Trowel $39.99, 4" Standard Cove Trowel $28.99, 4" Standard Cove Trowel w/ 45° Taper $31.99, 6" Standard Cove Trowel $29.99, 6" Standard Cove Trowel w/ 45° Taper $32.99, 2" Cant Cove Trowel $34.99, 2" Cant Cove Trowel w/ 45° Taper $39.99, 8" Marginal Trowel $23.99, Patch Hawk $39.99
 - Broadcast Strap $64.99: for even broadcasting of flake and aggregate
 - Dealers, distributors and company accounts buy at partner pricing; contact sales@libertytoolcompany.com or 239-744-8403

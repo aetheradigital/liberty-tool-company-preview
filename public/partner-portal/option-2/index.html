@@ -2116,9 +2116,9 @@ var PRODUCTS = [
   { id: 'c4', name: '4-Inch Caddy', tag: 'Tape Caddy · 4-inch', msrp: 99 },
   { id: 'c6', name: '6-Inch Caddy', tag: 'Tape Caddy · 6-inch', msrp: 119 },
   { id: 'cove', name: 'Cove System', tag: 'Kit · 4" + 6"', msrp: 205 },
-  { id: 'ddd', name: 'Double Down Duo', tag: 'Kit · Lowboy + 4"', msrp: 180 },
-  { id: 'triple', name: 'Triple Threat', tag: 'Kit · Lowboy + 4" + 6"', msrp: 295 },
-  { id: 'four', name: '4-Score Complete Kit', tag: 'Kit · all four', msrp: 389 }
+  { id: 'ddd', name: 'Double Down Duo', tag: 'Kit · Lowboy + 4"', msrp: 175 },
+  { id: 'triple', name: 'Triple Threat', tag: 'Kit · Lowboy + 4" + 6"', msrp: 289 },
+  { id: 'four', name: '4-Score Complete Kit', tag: 'Kit · all four', msrp: 375 }
 ];
 var TRW = [
   { id: 'hawk', name: 'Patch Hawk', sku: 'LTC-PH', gtin: '00850089875125', msrp: 39.99, dist: 25.99, img: '/assets/card-hawk.webp?v=3', spec: 'Patch hawk', body: 'A hawk for holding patch and cove material while you work.', pts: ['Holds patch and cove material', 'Made in the USA'] },
@@ -2596,7 +2596,7 @@ var PCAT = { caddy: 'Tape Caddy', kit: 'Kit', trowel: 'Trowel', other: 'Tool' };
 var PROD_HANDLES = { lowboy: 'the-lowboy', c2: '2-inch-tape-caddy', c4: '4-inch-tape-caddy', c6: '6-inch-tape-caddy', cove: 'cove-system-4-6', ddd: 'lowboy-4-double-down-duo-ddd', triple: 'triple-threat-lowboy-4-6', four: '4-score-complete-kit' };
 var SHOPIFY_MOCK = [
   { id: 'lowboy', title: 'The Lowboy', price: 89 }, { id: 'c2', title: '2-Inch Caddy', price: 89 }, { id: 'c4', title: '4-Inch Caddy', price: 99.99 }, { id: 'c6', title: '6-Inch Caddy', price: 119 },
-  { id: 'cove', title: 'Cove System', price: 205 }, { id: 'ddd', title: 'Lowboy + 4" Double Down Duo (DDD)', price: 180 }, { id: 'triple', title: 'Triple Threat', price: 295 }, { id: 'four', title: '4-Score Complete Kit', price: 389 },
+  { id: 'cove', title: 'Cove System', price: 205 }, { id: 'ddd', title: 'Lowboy + 4" Double Down Duo (DDD)', price: 175 }, { id: 'triple', title: 'Triple Threat', price: 289 }, { id: 'four', title: '4-Score Complete Kit', price: 375 },
   { id: 'strap', title: 'Broadcast Strap', price: null, draft: true, tag: 'LTC Broadcast Gear', body: 'Keeps your broadcast hands-free and your throw even across big floors.', pts: ['Hands-free broadcasting', 'Even throw across big floors'] }
 ];
 function prodDate(n) { var d = new Date(); d.setDate(d.getDate() - (n || 0)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
