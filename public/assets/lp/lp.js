@@ -113,6 +113,7 @@
       var f = form.elements, v = function (n) { var x = f.namedItem(n); return x ? String(x.value || '').trim() : ''; };
       if (!slot) { msg.className = 'msg err'; msg.textContent = 'Pick a day and time first.'; return; }
       if (!v('name') || !v('email')) { msg.className = 'msg err'; msg.textContent = 'Please add your name and email.'; return; }
+      if (v('phone').replace(/\D/g, '').length < 10) { msg.className = 'msg err'; msg.textContent = 'Please add a cell number so we can call you.'; return; }
       var extra = [];
       form.querySelectorAll('[data-note]').forEach(function (x) { if (x.value) extra.push(x.getAttribute('data-note') + ': ' + x.value); });
       if (v('notes')) extra.push(v('notes'));
