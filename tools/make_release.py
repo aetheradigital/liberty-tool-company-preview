@@ -164,5 +164,17 @@ Liberty Tool Company was founded by Dick Szymanski, a veteran, and his son Brand
 import shutil
 for d in ('admin', 'ads', 'affiliate-portal', 'approvals', 'partner-portal', 'sales-rep', 'option-1', 'classic'):
     shutil.rmtree(pub / d, ignore_errors=True)
+# Render keeps serving files from earlier deploys, so overwrite the old
+# internal page paths with a noindex page that sends visitors home.
+STUB = ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="robots" content="noindex,nofollow"><title>Liberty Tool Company</title>'
+        '<meta http-equiv="refresh" content="0; url=/"><script>location.replace(\'/\');</script>'
+        '</head><body><p><a href="/">Liberty Tool Company</a></p></body></html>\n')
+for rel in ('admin/option-1', 'admin/option-2', 'ads', 'affiliate-portal/option-1',
+            'affiliate-portal/option-2', 'approvals', 'classic', 'option-1',
+            'partner-portal/option-1', 'partner-portal/option-2',
+            'sales-rep/option-1', 'sales-rep/option-2'):
+    (pub / rel).mkdir(parents=True, exist_ok=True)
+    (pub / rel / 'index.html').write_text(STUB)
 assert 'noindex' not in site, 'release home page must not be noindex'
 print('release build: home page =', len(site), 'bytes; reviews', 'removed' if 'id="reviews"' not in site else 'kept')
