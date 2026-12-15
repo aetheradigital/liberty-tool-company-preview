@@ -2,7 +2,8 @@
 
 - The website (option 2) becomes the home page at "/" and /option-2/ forwards there.
 - The preview bar is removed.
-- partner.* visitors to "/" go to the partner portal.
+- Internal pages (admin, partner, sales rep and affiliate portal mockups, the approvals calendar,
+  the ads page and old home page options) stay on the preview site and are left out of the release.
 - The reviews section is left out while it still holds placeholder quotes.
 - Google Tag Manager (GTM-N4DHV9J6) is added to the website, privacy, terms and ambassador-terms pages.
 - The home page is indexable: the preview's robots noindex tag is removed and a canonical URL is added.
@@ -81,8 +82,6 @@ if 'name="description"' not in site:
 if "[Approved" in site:
     site = re.sub(r'<!-- REVIEWS -->\s*<section id="reviews".*?</section>\s*', '', site, count=1, flags=re.S)
 
-redirect = ("<script>if(/^partner\\./.test(location.hostname)){location.replace('/partner-portal/option-2/');}</script>")
-site = site.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + redirect, 1)
 
 # Google Tag Manager (GA4 is set up inside the container). Release only, so preview
 # traffic stays out of the data; skipped on partner.* (portal mockups).
@@ -161,5 +160,9 @@ Liberty Tool Company was founded by Dick Szymanski, a veteran, and his son Brand
 - Broadcast Strap $64.99: for even broadcasting of flake and aggregate
 - Dealers, distributors and company accounts buy at partner pricing; contact sales@libertytoolcompany.com or 239-744-8403
 """)
+# internal pages stay on the preview site only
+import shutil
+for d in ('admin', 'ads', 'affiliate-portal', 'approvals', 'partner-portal', 'sales-rep', 'option-1', 'classic'):
+    shutil.rmtree(pub / d, ignore_errors=True)
 assert 'noindex' not in site, 'release home page must not be noindex'
 print('release build: home page =', len(site), 'bytes; reviews', 'removed' if 'id="reviews"' not in site else 'kept')
