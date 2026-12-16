@@ -57,7 +57,7 @@
     }).then(function (found) {
       if (found.every(Boolean)) { location.href = checkoutUrl(found.map(function (f, n) { return { id: String(f.id).replace(/\D/g, ''), qty: items[n].qty }; })); return; }
       location.href = SHOP_URL + '/products/' + items[0].h; // last resort: the product page
-    }).catch(function () { b.disabled = false; b.innerHTML = label; alert("We couldn't open checkout. Text or call 239-744-8403 and we'll get you set up."); });
+    }).catch(function () { b.disabled = false; b.innerHTML = label; alert("We couldn't open checkout. Text or call 626-339-5555 and we'll get you set up."); });
   });
 
   // ---------- booking ----------
@@ -104,9 +104,9 @@
       api('/api/cal/website/slots?days=14&meeting=' + encodeURIComponent(want)).then(function (j) {
         if (cur.key !== want) return;
         days = (j.days || []).filter(function (d) { return d.slots && d.slots.length; }).slice(0, 10); usedMeeting = j.meeting || want; dayIx = 0;
-        status.textContent = days.length ? '' : 'No open times online right now. Text or call 239-744-8403 and we’ll set one up.';
+        status.textContent = days.length ? '' : 'No open times online right now. Text or call 626-339-5555 and we’ll set one up.';
         renderDays(); renderSlots();
-      }).catch(function () { status.textContent = 'Open times didn’t load. Text or call 239-744-8403 and we’ll set one up.'; });
+      }).catch(function () { status.textContent = 'Open times didn’t load. Text or call 626-339-5555 and we’ll set one up.'; });
     }
     form.addEventListener('submit', function (e) {
       e.preventDefault(); msg.className = 'msg'; msg.textContent = '';
@@ -131,7 +131,7 @@
           btn.disabled = false; btn.textContent = 'Book It';
           var taken = err.status === 409 || /not available|already|taken|busy/i.test(err.message || '');
           msg.className = 'msg err';
-          msg.textContent = taken ? 'That time was just taken. Pick another time.' : 'We couldn’t book that online. Text or call 239-744-8403 and we’ll set it up.';
+          msg.textContent = taken ? 'That time was just taken. Pick another time.' : 'We couldn’t book that online. Text or call 626-339-5555 and we’ll set it up.';
           if (taken) load();
         });
     });
