@@ -9,7 +9,7 @@
 
 const TZ = "America/Los_Angeles";
 
-const SIGNOFF = `<p>The Liberty Tool Company Team<br>239-744-8403 (Text Or Call) · <a href="mailto:sales@libertytoolcompany.com">sales@libertytoolcompany.com</a><br>Veteran-Owned · Family-Operated · Made In The USA</p>`;
+const SIGNOFF = `<p>The Liberty Tool Company Team<br>626-339-5555 (Text Or Call) · <a href="mailto:sales@libertytoolcompany.com">sales@libertytoolcompany.com</a><br>Veteran-Owned · Family-Operated · Made In The USA</p>`;
 
 // Where people meet. Cal Video always works; "attendeePhone" = we call the number they give.
 const CALL_OR_VIDEO = [{ type: "attendeePhone" }, { type: "integration", integration: "cal-video" }];
@@ -21,12 +21,12 @@ const COMMON = {
   bookingWindow: { type: "calendarDays", value: 30, rolling: true },
 };
 
-// Who takes the calls (Cal.com usernames or emails in the org). Kristin leads every meeting for now;
+// Who takes the calls (Cal.com usernames or emails in the org). Brandon is the front-line salesperson for every meeting (Dec 16, 2026);
 // sales hires are added to the LTC Sales team in Cal.com and join the rotation automatically.
 // Teams are created without the API key's account, then these people are added to every team.
-const DEFAULT_HOSTS = (process.env.CAL_DEFAULT_HOSTS || "kristin").split(",").map((x) => x.trim()).filter(Boolean);
-// People to take OFF every team (Brandon doesn't lead calls). Applied only with CAL_PROVISION=apply.
-const REMOVE_HOSTS = (process.env.CAL_REMOVE_HOSTS || "brandon").split(",").map((x) => x.trim()).filter(Boolean);
+const DEFAULT_HOSTS = (process.env.CAL_DEFAULT_HOSTS || "brandon").split(",").map((x) => x.trim()).filter(Boolean);
+// People to take OFF every team (Kristin is no longer with LTC). Applied only with CAL_PROVISION=apply.
+const REMOVE_HOSTS = (process.env.CAL_REMOVE_HOSTS || "kristin").split(",").map((x) => x.trim()).filter(Boolean);
 
 const TEAMS = [
   {
@@ -34,7 +34,7 @@ const TEAMS = [
     name: "LTC Sales",
     slug: "ltc-sales",
     bio: "Liberty Tool Company sales: installers, dealers, company accounts, ambassadors and partner accounts.",
-    roster: "Brandon Szymanski, Kristin Lill (VP of Sales), territory reps",
+    roster: "Brandon Szymanski (front line), territory reps",
   },
   {
     key: "training",
@@ -273,7 +273,7 @@ const reminder24 = (sender) => ({
       includeCalendarEvent: true,
       message: {
         subject: "Tomorrow: {EVENT_NAME} With Liberty Tool Company",
-        html: `<p>Hi {ATTENDEE},</p><p>Quick reminder: <b>{EVENT_NAME}</b> is {EVENT_DATE_ddd, MMM D, YYYY h:mma} ({TIMEZONE}) with {ORGANIZER}.</p><p>Where: {LOCATION} {MEETING_URL}</p><p>Need a different time? Use the reschedule link in your confirmation email, or text 239-744-8403.</p>${SIGNOFF}`,
+        html: `<p>Hi {ATTENDEE},</p><p>Quick reminder: <b>{EVENT_NAME}</b> is {EVENT_DATE_ddd, MMM D, YYYY h:mma} ({TIMEZONE}) with {ORGANIZER}.</p><p>Where: {LOCATION} {MEETING_URL}</p><p>Need a different time? Use the reschedule link in your confirmation email, or text 626-339-5555.</p>${SIGNOFF}`,
       },
     },
   ],
@@ -292,7 +292,7 @@ const reminder1hText = (sender) => ({
       phoneRequired: false,
       message: {
         subject: "{EVENT_NAME} in 1 hour",
-        text: "Liberty Tool Co: {EVENT_NAME} with {ORGANIZER} starts at {START_TIME_h:mma} {TIMEZONE}. Need to move it? Text 239-744-8403.",
+        text: "Liberty Tool Co: {EVENT_NAME} with {ORGANIZER} starts at {START_TIME_h:mma} {TIMEZONE}. Need to move it? Text 626-339-5555.",
       },
     },
   ],
@@ -355,9 +355,9 @@ const followUp = (name, sender, subject, body, eventKeys) => ({
 });
 
 const SENDER = "Liberty Tool Company";
-const REBOOK_PUBLIC = `Pick a new time at <a href="https://libertytoolcompany.com/#schedule">libertytoolcompany.com</a>, or text 239-744-8403 and we'll set one up.`;
-const REBOOK_PORTAL = `Book a new time from the Book Time page in your LTC portal, or text 239-744-8403 and we'll set one up.`;
-const REBOOK_INVITE = `Reply to this email or text 239-744-8403 and we'll find a new time.`;
+const REBOOK_PUBLIC = `Pick a new time at <a href="https://libertytoolcompany.com/#schedule">libertytoolcompany.com</a>, or text 626-339-5555 and we'll set one up.`;
+const REBOOK_PORTAL = `Book a new time from the Book Time page in your LTC portal, or text 626-339-5555 and we'll set one up.`;
+const REBOOK_INVITE = `Reply to this email or text 626-339-5555 and we'll find a new time.`;
 
 const WORKFLOWS = {
   sales: [
@@ -369,14 +369,14 @@ const WORKFLOWS = {
       "Follow-Up: Installer Call",
       SENDER,
       "Thanks For Talking Tools With Us",
-      `<p>Thanks for the call about <b>{EVENT_NAME}</b>. Everything we talked about is at <a href="https://libertytoolcompany.com/#tools">libertytoolcompany.com</a>. The Tool Finder will match the right Tape Caddy to your work.</p><p>Questions on the jobsite? Text 239-744-8403 any time.</p>`,
+      `<p>Thanks for the call about <b>{EVENT_NAME}</b>. Everything we talked about is at <a href="https://libertytoolcompany.com/#tools">libertytoolcompany.com</a>. The Tool Finder will match the right Tape Caddy to your work.</p><p>Questions on the jobsite? Text 626-339-5555 any time.</p>`,
       ["installer"]
     ),
     followUp(
       "Follow-Up: Dealer Intro",
       SENDER,
       "Next Steps To Carry Liberty Tool Company",
-      `<p>Thanks for taking the time to talk about carrying LTC tools. Next steps:</p><ol><li>We'll send your dealer intro packet and pricing within one business day.</li><li>Pick your opening order and display.</li><li>Sign the reseller agreement and we'll set up your partner portal login.</li></ol><p>Questions before then? Reply here or text 239-744-8403.</p>`,
+      `<p>Thanks for taking the time to talk about carrying LTC tools. Next steps:</p><ol><li>We'll send your dealer intro packet and pricing within one business day.</li><li>Pick your opening order and display.</li><li>Sign the reseller agreement and we'll set up your partner portal login.</li></ol><p>Questions before then? Reply here or text 626-339-5555.</p>`,
       ["dealer"]
     ),
     followUp(
