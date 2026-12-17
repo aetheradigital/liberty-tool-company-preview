@@ -31,3 +31,7 @@
 .ltcv-glass blockquote{margin:16px 0 10px;text-shadow:0 1px 2px rgba(7,26,82,.25)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ltcv-glass .ltcv-in{background:rgba(7,26,82,.55)}}
 @media (max-width:640px){.ltcv.ltcv-glass{padding:0 16px 44px}.ltcv-glass .ltcv-in{padding:26px 20px 24px;border-radius:20px}}
+/* Floating Distributor Contact button: blue glass pill (stays readable over white and blue sections) */
+.ltc-glass-fab{position:relative;background:rgba(10,53,200,.72)!important;-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);border:1.5px solid rgba(255,255,255,.5);box-shadow:0 10px 28px rgba(7,26,82,.32),inset 0 1px 0 rgba(255,255,255,.5)!important;transition:background .2s ease,transform .2s ease}
+.ltc-glass-fab:hover,.ltc-glass-fab:focus-visible{background:rgba(10,53,200,.86)!important;transform:translateY(-1px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ltc-glass-fab{background:rgba(10,53,200,.92)!important}}
