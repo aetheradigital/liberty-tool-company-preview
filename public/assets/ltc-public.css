@@ -22,3 +22,12 @@
 .ltcv-ref{margin:0;font-weight:800;color:#F2C94C;letter-spacing:.02em}
 .ltcv-book{margin:10px 0 0;font-size:14px;color:#C9D6FF}
 .ltcv-book b{color:#FFFFFF}
+/* Homepage: verse of the day as a frosted glass panel right under the hero, on the hero's blue dot pattern */
+.ltcv.ltcv-glass{position:relative;overflow:hidden;background-color:#0A35C8;background-image:radial-gradient(circle,#FFFFFF26 1.5px,transparent 2px);background-size:26px 26px;padding:0 24px 64px;margin-top:-1px}
+.ltcv-glass::before{content:"";position:absolute;inset:-40px 0 0;pointer-events:none;background:radial-gradient(38% 70% at 22% 40%,rgba(255,255,255,.30),transparent 70%),radial-gradient(34% 60% at 80% 65%,rgba(120,160,255,.45),transparent 70%)}
+.ltcv-glass .ltcv-in{position:relative;z-index:1;max-width:920px;padding:34px 36px 32px;background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border:1.5px solid rgba(255,255,255,.38);border-radius:26px;box-shadow:0 24px 64px rgba(7,26,82,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.ltcv-glass .ltcv-in::before{content:"";position:absolute;left:50%;top:-1.5px;width:120px;height:4px;margin-left:-60px;background:#B31942;border-radius:0 0 4px 4px}
+.ltcv-glass .ltcv-eb{display:inline-block;background:#B31942;color:#FFFFFF;padding:5px 12px 6px;border-radius:8px;font-size:13px}
+.ltcv-glass blockquote{margin:16px 0 10px;text-shadow:0 1px 2px rgba(7,26,82,.25)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ltcv-glass .ltcv-in{background:rgba(7,26,82,.55)}}
+@media (max-width:640px){.ltcv.ltcv-glass{padding:0 16px 44px}.ltcv-glass .ltcv-in{padding:26px 20px 24px;border-radius:20px}}
