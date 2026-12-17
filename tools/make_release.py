@@ -41,11 +41,11 @@ org = {
             'legalName': 'Liberty Industrial Coating Systems Inc.',
             'url': SITE_URL + '/', 'logo': SITE_URL + '/assets/logo-blue.png', 'image': OG_IMG,
             'description': DESC, 'slogan': 'For Installers. By Installers.',
-            'email': 'sales@libertytoolcompany.com', 'telephone': '+1-239-744-8403',
+            'email': 'sales@libertytoolcompany.com', 'telephone': '+1-626-339-5555',
             'address': {'@type': 'PostalAddress', 'streetAddress': '712 W. Cienega Ave, Unit A',
                         'addressLocality': 'San Dimas', 'addressRegion': 'CA', 'postalCode': '91773',
                         'addressCountry': 'US'},
-            'contactPoint': {'@type': 'ContactPoint', 'contactType': 'sales', 'telephone': '+1-239-744-8403',
+            'contactPoint': {'@type': 'ContactPoint', 'contactType': 'sales', 'telephone': '+1-626-339-5555',
                              'email': 'sales@libertytoolcompany.com', 'areaServed': 'Worldwide',
                              'availableLanguage': 'English'},
             'areaServed': 'Worldwide',
@@ -126,7 +126,7 @@ today = datetime.date.today().isoformat()
 
 - Legal name: Liberty Industrial Coating Systems Inc. d/b/a Liberty Tool Company
 - Address: 712 W. Cienega Ave, Unit A, San Dimas, CA 91773
-- Phone (text or call 24/7): 239-744-8403
+- Phone (text or call 24/7): 626-339-5555
 - Email: sales@libertytoolcompany.com
 - Veteran-Owned · Family-Operated · Made In The USA
 - Slogan: For Installers. By Installers.
@@ -159,7 +159,7 @@ Liberty Tool Company was founded by Dick Szymanski, a veteran, and his son Brand
 - Crew Kits: Cove System (4-Inch + 6-Inch) $205, Double Down Duo (Lowboy + 4-Inch) $175, Triple Threat (Lowboy, 4-Inch, 6-Inch) $289, 4-Score Complete Kit (all four) $375
 - LTC trowels: 6" Snub Flat Hanging Trowel $39.99, 4" Standard Cove Trowel $28.99, 4" Standard Cove Trowel w/ 45° Taper $31.99, 6" Standard Cove Trowel $29.99, 6" Standard Cove Trowel w/ 45° Taper $32.99, 2" Cant Cove Trowel $34.99, 2" Cant Cove Trowel w/ 45° Taper $39.99, 8" Marginal Trowel $23.99, Patch Hawk $39.99
 - Broadcast Strap $64.99: for even broadcasting of flake and aggregate
-- Dealers, distributors and company accounts buy at partner pricing; contact sales@libertytoolcompany.com or 239-744-8403
+- Dealers, distributors and company accounts buy at partner pricing; contact sales@libertytoolcompany.com or 626-339-5555
 """)
 assert 'noindex' not in site, 'release home page must not be noindex'
 print('release build: home page =', len(site), 'bytes; reviews', 'removed' if 'id="reviews"' not in site else 'kept')

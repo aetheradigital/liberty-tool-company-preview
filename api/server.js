@@ -639,7 +639,7 @@ async function route(req, res) {
   const bookRoute = pathname.match(/^\/api\/cal\/meetings\/([a-z0-9-]+)\/bookings$/);
   if (req.method === "POST" && (pathname === "/api/cal/website/bookings" || bookRoute)) {
     if (!originAllowed(req)) return send(req, res, 403, { error: "Origin not allowed" });
-    if (rateLimited(req)) return send(req, res, 429, { error: "Too many requests. Please call or text 239-744-8403." });
+    if (rateLimited(req)) return send(req, res, 429, { error: "Too many requests. Please call or text 626-339-5555." });
     let b;
     try {
       b = JSON.parse((await readBody(req, 20000)).toString("utf8"));
@@ -665,7 +665,7 @@ async function route(req, res) {
   // Body: { form, fields: [[label, value], ...], page?, utm?, website? (honeypot) }
   if (req.method === "POST" && pathname === "/api/forms/lead") {
     if (!originAllowed(req)) return send(req, res, 403, { error: "Origin not allowed" });
-    if (rateLimited(req)) return send(req, res, 429, { error: "Too many requests. Please call or text 239-744-8403." });
+    if (rateLimited(req)) return send(req, res, 429, { error: "Too many requests. Please call or text 626-339-5555." });
     let b;
     try {
       b = JSON.parse((await readBody(req, 30000)).toString("utf8"));
@@ -686,7 +686,7 @@ async function route(req, res) {
     const ok = await sendSalesMail(`Website: ${form}${name ? " · " + name : ""}`, form, rows, email);
     console.log(`[lead] ${form} ${ok ? "emailed" : "NOT emailed"}`);
     HL.fromWebsiteForm({ form, fields, utm: b && b.utm, page: b && b.page });
-    return send(req, res, ok ? 200 : 502, ok ? { ok: true } : { error: "We couldn't send that. Please call or text 239-744-8403." });
+    return send(req, res, ok ? 200 : 502, ok ? { ok: true } : { error: "We couldn't send that. Please call or text 626-339-5555." });
   }
 
   // List the account's event types (e.g. "Partner Intro Call")
