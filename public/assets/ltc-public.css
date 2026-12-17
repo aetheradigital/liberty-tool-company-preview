@@ -36,6 +36,6 @@
 .ltc-glass-fab:hover,.ltc-glass-fab:focus-visible{background:rgba(10,53,200,.86)!important;transform:translateY(-1px)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ltc-glass-fab{background:rgba(10,53,200,.92)!important}}
 /* Ambassador (red) and Text Us use the same glass pill */
-.ltc-glass-fab.ltc-glass-red{background:rgba(179,25,66,.9)!important}
-.ltc-glass-fab.ltc-glass-red:hover,.ltc-glass-fab.ltc-glass-red:focus-visible{background:rgba(179,25,66,.97)!important}
+.ltc-glass-fab.ltc-glass-red{background:rgba(179,25,66,.95)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ltc-glass-fab.ltc-glass-red:hover,.ltc-glass-fab.ltc-glass-red:focus-visible{background:#B31942!important}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ltc-glass-fab.ltc-glass-red{background:#B31942!important}}
