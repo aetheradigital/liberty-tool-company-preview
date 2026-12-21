@@ -26,6 +26,9 @@ async function post(path, body, headers) {
 // Job applications and "where to buy" (retail shoppers) are kept as contacts only; everything else starts a deal.
 const typeOf = (t) => (/ambassador|affiliate/i.test(t) ? "affiliate" : /enterprise|company account|franchise/i.test(t) ? "enterprise" : /dealer|distribut|wholesale|carry|stock/i.test(t) ? "distributor" : /general contractor|\bgc\b/i.test(t) ? "general_contractor" : "subcontractor");
 
+// "Ad: facebook / paid". The portal reads this line, with Page and Campaign, to show where a contact came from.
+const adLine = (utm) => { const p = utm && [utm.utm_source, utm.utm_medium].filter(Boolean).map((x) => String(x).slice(0, 60)); return p && p.length ? `Ad: ${p.join(" / ")}` : ""; };
+
 async function fromWebsiteForm({ form, fields, utm, page }) {
   if (!enabled()) return false;
   const list = /job|career/i.test(form) ? "applicant" : /where to buy/i.test(form) ? "retail" : undefined;
@@ -35,7 +38,7 @@ async function fromWebsiteForm({ form, fields, utm, page }) {
   const lead = {
     list, form, email, company, clientType: typeOf(kind), phone: get(/phone|cell|mobile/i),
     name: (get(/^first/i) && [get(/^first/i), get(/^last/i)].filter(Boolean).join(" ")) || get(/name/i, /business|company|user|handle|store|shop/i) || company || email || "Website visitor",
-    notes: [`Website form: ${form}`, page && `Page: ${page}`, ...fields.map((f) => `${f[0]}: ${f[1]}`), utm && utm.utm_campaign && `Campaign: ${String(utm.utm_campaign).slice(0, 120)}`].filter(Boolean).join("\n").slice(0, 3900),
+    notes: [`Website form: ${form}`, page && `Page: ${page}`, ...fields.map((f) => `${f[0]}: ${f[1]}`), adLine(utm), utm && utm.utm_campaign && `Campaign: ${String(utm.utm_campaign).slice(0, 120)}`].filter(Boolean).join("\n").slice(0, 3900),
   };
   const ok = await post("/api/crm/leads-in", JSON.stringify(lead), { "X-Leads-Key": KEY() });
   if (ok) console.log(`[portal] form "${form}" saved as a ${list || "lead"}`);
@@ -56,7 +59,7 @@ async function fromWebsiteBooking({ uid, start, target, b, utm }) {
   const ok = await sendBooking("BOOKING_CREATED", {
     uid, title: b.topic && !target.meeting ? `${title}: ${String(b.topic).slice(0, 80)}` : title, startTime: start || b.start, ltcClientType: MEETING_TYPE[target.key] || typeOf(String(b.topic || "")),
     attendees: [{ name: b.name, email: b.email, phoneNumber: b.phone }], responses: company ? { company } : {},
-    additionalNotes: [b.topic && `Topic: ${b.topic}`, b.notes, utm && utm.landing && `Landing page: ${utm.landing}`, utm && utm.utm_campaign && `Campaign: ${utm.utm_campaign}`].filter(Boolean).join("\n").slice(0, 2900),
+    additionalNotes: [b.topic && `Topic: ${b.topic}`, b.notes, utm && utm.landing && `Landing page: ${utm.landing}`, adLine(utm), utm && utm.utm_campaign && `Campaign: ${utm.utm_campaign}`].filter(Boolean).join("\n").slice(0, 2900),
   });
   if (ok) console.log(`[portal] website booking ${target.key} saved`);
   return ok;
