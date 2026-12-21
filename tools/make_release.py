@@ -107,6 +107,15 @@ site = add_gtm(site)
 for page in ('privacy', 'terms', 'ambassador-terms', 'contractors', 'dealers', 'ambassadors', 'bundles'):
     p = pub / page / 'index.html'
     p.write_text(add_gtm(p.read_text()))
+# Mobile site (/m/): phones are sent here from the home page. Indexable like the home page,
+# canonical to "/" (the home page lists it as its mobile alternate); placeholder reviews come out.
+m = (pub / 'm' / 'index.html').read_text()
+m = re.sub(r'<meta name="robots"[^>]*>\s*', '', m)
+if "[Approved" in m:
+    m = re.sub(r'<!-- REVIEWS -->.*?<!-- /REVIEWS -->\s*', '', m, count=1, flags=re.S)
+m = re.sub(r'(<title>[^<]*</title>)', lambda mm: mm.group(1) + '\n<meta name="description" content="' + DESC + '">', m, count=1)
+(pub / 'm' / 'index.html').write_text(add_gtm(m))
+assert 'noindex' not in m and '[Approved' not in m, 'mobile page must be indexable with no placeholder reviews'
 (pub / 'option-2' / 'index.html').write_text(
     '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
     '<script>location.replace("/"+location.hash);</script>'
