@@ -1235,6 +1235,7 @@ input[type=range]{accent-color:#B31942}
 </template>
 <div id="root"></div>
 <link rel="stylesheet" href="/assets/ltc-public.css?v=20261217f"><script src="/assets/ltc-public.js" defer></script><script src="/runtime.js"></script>
+<script src="/assets/ltc-products.js"></script>
 <script>
 
 
@@ -1273,6 +1274,50 @@ function noSize(v) { return typeof v === 'string' ? v.replace(/\s*\(?\b10\s*(?:\
     });
   } catch (e) {}
 })();
+// ---------- live products from the LTC Admin ----------
+// Edits made in the Admin's Products page (names, prices, text, photos, hidden or new products) replace the list above.
+function ltcCostAnswer() {
+  var on = TOOLS.filter(function (t) { return !t.hidden && t.price != null; }).sort(function (a, b) { return a.price - b.price; });
+  var cad = on.filter(function (t) { return t.group === 'caddy'; }), tr = on.filter(function (t) { return t.group === 'trowel' && !t.gear && t.id !== 'strap'; }), strap = on.find(function (t) { return t.id === 'strap'; });
+  if (on.length < 2) return null;
+  var the = function (t) { return (/^the /i.test(t.name) ? '' : 'the ') + t.name; }, last = on[on.length - 1];
+  return 'Prices run from ' + money(on[0].price) + ' for ' + the(on[0]) + ' to ' + money(last.price) + ' for ' + the(last) + '.' + (cad.length ? ' Tape Caddies start at ' + money(cad[0].price) + '.' : '') +
+    (tr.length ? ' LTC trowels run ' + money(tr[0].price) + ' to ' + money(tr[tr.length - 1].price) + '.' : '') + (strap ? ' The Broadcast Strap is ' + money(strap.price) + '.' : '') + ' Dealers and company accounts get partner pricing.';
+}
+function ltcApplyProducts(list) {
+  var seen = {};
+  list.forEach(function (p) {
+    seen[p.id] = 1;
+    var t = TOOLS.find(function (x) { return x.id === p.id; }), ph = p.photos || [];
+    if (!t) { t = { id: p.id }; TOOLS.push(t); }
+    if (t.own === undefined) t.own = { img: t.img, alt: t.alt };
+    t.group = p.group === 'gear' ? 'trowel' : p.group; t.gear = p.group === 'gear';
+    t.hidden = false; t.soon = false; t.name = p.name; t.tag = p.tag; t.body = p.body; t.points = p.points || []; t.price = p.price; t.sku = p.sku; if (p.handle) t.url = p.handle;
+    if (p.variant) SHOP_VARIANTS[p.id] = p.variant;
+    // The site keeps its own files while the main photo is one it shipped with.
+    if (!ph.length) { t.img = STRAP_IMG; t.alt = ''; t.pics = [STRAP_IMG]; }
+    else if (ph[0].own && ph.every(function (x) { return x.own; })) { t.img = t.own.img; t.alt = t.own.alt; t.pics = null; }
+    else { t.img = ph[0].own ? (t.own.img || CARD[t.id]) : ph[0].url; t.alt = ph[1] ? ph[1].url : ''; t.pics = ph.map(function (x) { return x.url; }); t.pics[0] = t.img; }
+  });
+  TOOLS.forEach(function (t) { if (!seen[t.id]) t.hidden = true; });
+  // A product that's gone can't be checked out, so it leaves saved carts too.
+  var c = cartLoad(), gone = Object.keys(c).filter(function (k) { return !seen[k]; });
+  if (gone.length) { gone.forEach(function (k) { delete c[k]; }); cartSave(c); }
+  var f = FAQS.find(function (x) { return /Tools Cost/.test(x.q); }), a = ltcCostAnswer(); if (f && a) f.a = a;
+  document.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+    try {
+      var d = JSON.parse(s.textContent), l = (d['@graph'] || []).find(function (x) { return x['@type'] === 'ItemList'; }); if (!l || !l.itemListElement.length) return;
+      var base = l.itemListElement[0].item;
+      l.itemListElement = TOOLS.filter(function (t) { return !t.hidden && t.price != null; }).map(function (t, i) {
+        var im = t.img || CARD[t.id], o = { '@type': 'Product', name: t.name, description: t.body, brand: { '@type': 'Brand', name: t.group === 'trowel' ? 'Liberty Tool Company' : 'The Tape Caddy' }, manufacturer: base.manufacturer, countryOfOrigin: 'US', offers: Object.assign({}, base.offers, { price: t.price.toFixed(2) }) };
+        if (t.sku) o.sku = t.sku; if (im && im.indexOf('data:') !== 0) o.image = new URL(im, location.origin).href;
+        return { '@type': 'ListItem', position: i + 1, item: o };
+      });
+      s.textContent = JSON.stringify(d);
+    } catch (e) {}
+  });
+  if (window.__comp) window.__comp.setState({ cartItems: cartLoad() });
+}
 // ---------- Shopify cart (Storefront API) ----------
 var SHOP_DOMAIN = 'thetapecaddy.myshopify.com';
 var SHOP_URL = 'https://' + SHOP_DOMAIN;
@@ -1616,8 +1661,8 @@ class Component extends DCLogic {
       out = { isVideo: true, eyebrow: 'Installer Academy · ' + ACATS[v.cat], title: v.title, body: v.blurb, points: v.steps.map(function (x, i) { return 'Step ' + (i + 1) + ': ' + x; }), thumbs: [], videoSrc: v.video, poster: v.poster, chipsLabel: 'In This Video', chips: v.rel.map(function (r) { return { label: r[2], open: function () { self.open(r[0], r[1]); } }; }), quoteLabel: 'Ask An Installer →', quote: quoteFor('Question about the video: ' + v.title + '.', 'tools'), photoNote: '' };
     } else {
       var t = TOOLS.find(function (x) { return x.id === m.id; });
-      var imgs = t.group === 'trowel' ? (t.img ? [t.img, t.alt || t.img] : [STRAP_IMG]) : [CARD[t.id], CROP[t.id]];
-      var th = imgs.map(function (src, i) { return { label: t.name + ' photo ' + (i + 1), short: '', hasImg: true, noImg: false, img: src, ring: i === s.mThumb ? '#B31942' : '#FFFFFF', pick: function () { self.setState({ mThumb: i }); } }; }).concat(ph(['In use']).map(function (x) { x.ring = s.mThumb === 2 ? '#B31942' : '#FFFFFF'; x.pick = function () { self.setState({ mThumb: 2 }); }; return x; }));
+      var imgs = t.pics ? t.pics.slice(0, 5) : t.group === 'trowel' ? (t.img ? [t.img, t.alt || t.img] : [STRAP_IMG]) : [CARD[t.id], CROP[t.id]];
+      var th = imgs.map(function (src, i) { return { label: t.name + ' photo ' + (i + 1), short: '', hasImg: true, noImg: false, img: src, ring: i === s.mThumb ? '#B31942' : '#FFFFFF', pick: function () { self.setState({ mThumb: i }); } }; }).concat(ph(['In use']).map(function (x) { x.ring = s.mThumb === imgs.length ? '#B31942' : '#FFFFFF'; x.pick = function () { self.setState({ mThumb: imgs.length }); }; return x; }));
       var quote = t.price == null;
       out = { eyebrow: t.tag, title: t.name, body: t.body, points: t.points, thumbs: th, mainImgList: imgs, hasPrice: true, priceText: quote ? 'Price On Request' : money(t.price), isCart: !quote, cartLabel: s.added[t.id] ? 'Added — Add Another' : 'Add To Cart', cartAdd: function () { self.add(t.id); }, quoteLabel: quote ? 'Ask For Pricing →' : 'Questions? Book A Call', quote: quoteFor('Question about the ' + t.name + '.', 'tools'), photoNote: t.soon ? 'Product photos coming soon.' : 'In-use photos coming soon.' };
     }
@@ -1648,10 +1693,11 @@ class Component extends DCLogic {
     }
     var s = this.state, self = this;
     var byId = {}; TOOLS.forEach(function (p) { byId[p.id] = p; });
-    var m = MODELS.find(function (x) { return x.id === s.model; }) || MODELS[2];
-    var picked = Object.keys(s.kit).filter(function (k) { return s.kit[k]; }).sort();
+    var models = MODELS.filter(function (x) { return !byId[x.id].hidden; }); if (!models.length) models = MODELS;
+    var m = models.find(function (x) { return x.id === s.model; }) || models[models.length > 2 ? 2 : 0];
+    var picked = Object.keys(s.kit).filter(function (k) { return s.kit[k] && !byId[k].hidden; }).sort();
     var sum = picked.reduce(function (a, k) { return a + byId[k].price; }, 0);
-    var match = BUNDLE_MATCH[picked.join(',')];
+    var match = BUNDLE_MATCH[picked.join(',')]; if (match && byId[match].hidden) match = null;
     var kit;
     if (!picked.length) kit = { title: 'Pick A Size', note: 'Tap the sizes your crew uses.', sumText: '—', bundleText: '—', saveText: '—', cta: 'Pick A Size', add: function () {} };
     else if (match) { var b = byId[match]; kit = { title: b.name, note: 'That’s our ' + b.name + ' kit. One master box, one checkout.', sumText: money(sum), bundleText: money(b.price), saveText: money(sum - b.price), cta: s.added[match] ? 'Added To Cart' : 'Add The Kit', add: function () { self.add(match); } }; }
@@ -1662,7 +1708,7 @@ class Component extends DCLogic {
     // tool finder
     var done = s.qi >= QUIZ.length, qq = QUIZ[Math.min(s.qi, QUIZ.length - 1)];
     var rec = done ? pickTools(s.qa) : { title: '', why: '', items: [] };
-    var recItems = rec.items.map(function (it) { var t = byId[it.id]; return { id: it.id, qty: it.qty, name: t.name, why: it.why, img: t.img || CARD[t.id] || STRAP_IMG, price: t.price, priceText: t.price == null ? 'Ask' : money(t.price * it.qty), open: function () { self.open('tool', it.id); } }; });
+    var recItems = rec.items.filter(function (it) { return byId[it.id] && !byId[it.id].hidden; }).map(function (it) { var t = byId[it.id]; return { id: it.id, qty: it.qty, name: t.name, why: it.why, img: t.img || CARD[t.id] || STRAP_IMG, price: t.price, priceText: t.price == null ? 'Ask' : money(t.price * it.qty), open: function () { self.open('tool', it.id); } }; });
     var recTotal = recItems.reduce(function (a, x) { return a + (x.price == null ? 0 : x.price * x.qty); }, 0);
     var recAsk = recItems.some(function (x) { return x.price == null; });
     var recAdded = done && recItems.length && recItems.every(function (x) { return x.price == null || s.added[x.id]; });
@@ -1840,10 +1886,10 @@ class Component extends DCLogic {
         var items = TOOLS.filter(function (p) { return !p.hidden && r.test(p); }).map(toolCard);
         return { label: r.label, items: items, hint: items.length > 1 ? 'Swipe · ' + items.length + ' →' : '' };
       }).filter(function (r) { return r.items.length; }),
-      models: MODELS.map(function (x) { return Object.assign({}, x, sel(x.id === s.model), { pick: function () { self.setState({ model: x.id }); } }); }),
+      models: models.map(function (x) { return Object.assign({}, x, sel(x.id === m.id), { pick: function () { self.setState({ model: x.id }); } }); }),
       model: Object.assign({}, m, { photo: '/assets/crop-' + m.id + '.webp', priceText: money(byId[m.id].price), addLabel: s.added[m.id] ? 'Added To Cart' : 'Add To Cart', add: function () { self.add(m.id); } }),
       tapeBottom: Math.max(4, Math.round(m.inches * 25)), lineMark: 96 + Math.max(4, Math.round(m.inches * 25)) - 7, toon: t,
-      kitTiles: ['lowboy', 'c2', 'c4', 'c6'].map(function (k) { var on = !!s.kit[k]; return { name: byId[k].name.replace(' Caddy', '').replace('The ', ''), priceText: money(byId[k].price), pressed: on ? 'true' : 'false', border: on ? '#0A35C8' : '#C9D0DA', bg: on ? '#EEF3FA' : '#FFFFFF', boxBorder: on ? '#B31942' : '#8A94A3', boxBg: on ? '#B31942' : '#FFFFFF', toggle: function () { var n = Object.assign({}, s.kit); n[k] = !n[k]; self.setState({ kit: n }); } }; }),
+      kitTiles: ['lowboy', 'c2', 'c4', 'c6'].filter(function (k) { return !byId[k].hidden; }).map(function (k) { var on = !!s.kit[k]; return { name: byId[k].name.replace(' Caddy', '').replace('The ', ''), priceText: money(byId[k].price), pressed: on ? 'true' : 'false', border: on ? '#0A35C8' : '#C9D0DA', bg: on ? '#EEF3FA' : '#FFFFFF', boxBorder: on ? '#B31942' : '#8A94A3', boxBg: on ? '#B31942' : '#FFFFFF', toggle: function () { var n = Object.assign({}, s.kit); n[k] = !n[k]; self.setState({ kit: n }); } }; }),
       kit: kit,
       timeline: TIMELINE, values: VALUES,
       amb: s.amb, ambMonth: '$' + (s.amb * 10).toLocaleString('en-US'), ambYear: '$' + (s.amb * 120).toLocaleString('en-US'),
@@ -1886,6 +1932,7 @@ class Component extends DCLogic {
   }
 }
 
+ltcProducts(ltcApplyProducts);
 window.__ltcStart(Component);
 (function(){var r=document.documentElement;function u(){var m=r.scrollHeight-window.innerHeight;r.style.setProperty('--ltc-p',m>0?Math.min(1,window.scrollY/m):0);}window.addEventListener('scroll',u,{passive:true});window.addEventListener('resize',u);u();})();
 </script>

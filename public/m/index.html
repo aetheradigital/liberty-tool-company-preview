@@ -129,7 +129,7 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
   </div>
   <p style="margin:10px 0 14px;font-size:14px;line-height:1.45;color:#C9D6FF">Tape Caddies, kits, trowels and floor gear built for coating crews. Order right from your phone.</p>
   <div class="stats">
-    <div class="stat"><b>18</b><span>Products</span></div>
+    <div class="stat"><b id="pcount">18</b><span>Products</span></div>
     <div class="stat"><b>USA</b><span>Made</span></div>
     <div class="stat"><b>24/7</b><span>Text Or Call</span></div>
   </div>
@@ -206,6 +206,7 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-hidden="true"><div class="wrap" id="sheetBody"></div></div>
 
+<script src="/assets/ltc-products.js"></script>
 <script>
 (function () {
   var SHOP_URL = 'https://thetapecaddy.myshopify.com';
@@ -233,6 +234,7 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
     { id: 'hawk', cat: 'gear', name: 'Patch Hawk', sub: 'Holds patch material', price: 39.99, img: 'card-hawk', tag: 'LTC Floor Gear · LTC-PH', body: 'A hawk for holding patch and cove material while you work.', pts: ['Holds patch and cove material', 'Made In The USA'] }
   ];
   var TABS = [['kits', 'Kits', 'Kits — Best Value', 'Save up to $21'], ['caddies', 'Caddies', 'Single Tape Caddies', 'Made In The USA'], ['trowels', 'Trowels', 'LTC Trowels', 'Made In The USA'], ['gear', 'Gear', 'Floor Gear', 'Strap + Patch Hawk']];
+  var ALL_TABS = TABS;
   var FAQ = [
     ['Which Caddy Size Do I Need?', 'The Lowboy (4 mm) is for floor edges and thin lines. The 2-Inch is for low wall lines. The 4-Inch is the everyday cove line, and the 6-Inch is for taller lines. Kits cover more than one height for less.'],
     ['What Tape Do I Use With It?', 'The same blue masking tape your crew already uses. Load the roll, set the caddy against the wall and roll.'],
@@ -245,11 +247,40 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
   var state = { tab: 'kits', faq: 0, open: null, qty: 1, cart: load() };
   try { var t0 = sessionStorage.getItem('ltc-m-tab'); if (t0 && TABS.some(function (t) { return t[0] === t0; })) state.tab = t0; } catch (e) {}
 
+  // Edits made in the LTC Admin's Products page replace the list above.
+  var CATS = { caddy: 'caddies', bundle: 'kits', trowel: 'trowels', gear: 'gear' };
+  var NOPIC = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#E6EAF0"/><text x="100" y="105" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="15" fill="#4A5568">PHOTO COMING SOON</text></svg>');
+  function applyProducts(list) {
+    var seen = {}, live = {};
+    list.forEach(function (x) { live[x.id] = x; });
+    list.forEach(function (x) {
+      var p = byId[x.id], ph = (x.photos || [])[0], k = ltcKitSave(live, x.id); seen[x.id] = 1;
+      if (!p) { p = byId[x.id] = { id: x.id }; P.push(p); }
+      if (P.indexOf(p) < 0) P.push(p);
+      p.cat = CATS[x.group] || 'gear'; p.name = x.name; p.sub = x.line || x.tag; p.price = x.price; p.body = x.body; p.pts = (x.points || []).slice();
+      p.tag = x.tag + (x.sku && (p.cat === 'trowels' || p.cat === 'gear') ? (x.tag ? ' · ' : '') + x.sku : '');
+      p.save = k && k.save > 0 ? k.save : 0; if (k && x.id === 'four') p.pts.push(money(k.sum) + ' if bought separately');
+      p.src = !ph ? NOPIC : ph.own && p.img ? '' : ph.url;
+      if (x.variant) VARIANTS[x.id] = x.variant;
+    });
+    P = P.filter(function (p) { return seen[p.id]; });
+    for (var id in byId) if (!seen[id]) { delete byId[id]; delete state.cart[id]; }
+    try { var c = JSON.parse(localStorage.getItem(CART_KEY) || '{}') || {}; for (var g in c) if (!seen[g]) delete c[g]; localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch (e) {}
+    state.cart = load();
+    var top = Math.max.apply(null, P.map(function (p) { return p.save || 0; }));
+    ALL_TABS[0][3] = top > 0 ? 'Save up to ' + money(top) : ''; ALL_TABS[3][3] = 'Made In The USA';
+    TABS = ALL_TABS.filter(function (t) { return P.some(function (p) { return p.cat === t[0]; }); });
+    if (!TABS.some(function (t) { return t[0] === state.tab; })) state.tab = TABS[0][0];
+    $('pcount').textContent = P.length;
+    if (state.open && !byId[state.open]) closeSheet();
+    renderTabs(); renderPanel(); renderBar();
+  }
+
   function load() { try { var c = JSON.parse(localStorage.getItem(CART_KEY) || '{}'); var o = {}; for (var k in c) if (byId[k] && c[k] > 0) o[k] = c[k]; return o; } catch (e) { return {}; } }
   function save() { try { var all = JSON.parse(localStorage.getItem(CART_KEY) || '{}') || {}; P.forEach(function (p) { if (state.cart[p.id]) all[p.id] = state.cart[p.id]; else delete all[p.id]; }); localStorage.setItem(CART_KEY, JSON.stringify(all)); } catch (e) {} }
   function money(n) { return '$' + (Math.round(n) === n ? n.toLocaleString('en-US') : n.toFixed(2)); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function img(p) { return '/assets/' + p.img + '.webp'; }
+  function img(p) { return esc(p.src || '/assets/' + p.img + '.webp'); }
   function $(id) { return document.getElementById(id); }
   function track(ev, data) { try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: ev }, data || {})); } catch (e) {} }
 
@@ -276,7 +307,7 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
       $('panel').innerHTML = '<div class="grid">' + list.map(function (p) {
         var q = state.cart[p.id] || 0;
         return '<article class="card"><button type="button" class="open" data-open="' + p.id + '" aria-label="Details for ' + esc(p.name) + '"><img src="' + img(p) + '" alt="" loading="lazy" width="160" height="160"><span class="nm">' + esc(p.name) + '</span><span class="sb">' + esc(p.sub) + '</span></button>'
-          + (p.save ? '<span class="save">Save $' + p.save + '</span>' : '')
+          + (p.save ? '<span class="save">Save ' + money(p.save) + '</span>' : '')
           + '<div class="row"><span class="price">' + money(p.price) + '</span><button type="button" class="add' + (q ? ' in' : '') + '" data-add="' + p.id + '" aria-label="Add ' + esc(p.name) + ' to cart">' + (q ? 'Added ' + q : 'Add') + '</button></div></article>';
       }).join('') + '</div>';
     }
@@ -298,7 +329,7 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
     openSheet('<div style="display:flex;gap:14px;align-items:flex-start"><img src="' + img(p) + '" alt="' + esc(p.name) + '" width="120" height="120" style="width:120px;height:120px;border-radius:14px;object-fit:cover;background:#EEF3FA;flex-shrink:0">'
       + '<div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#B31942">' + esc(p.tag) + '</div>'
       + '<h3 class="hd" id="sheet-title" style="margin:4px 0 6px;font-size:24px;line-height:1.05">' + esc(p.name) + '</h3><div class="price" style="font-size:28px">' + money(p.price) + '</div>'
-      + (p.save ? '<div style="font-size:12px;font-weight:700;color:#B31942">Save $' + p.save + ' vs. buying separately</div>' : '') + '</div>'
+      + (p.save ? '<div style="font-size:12px;font-weight:700;color:#B31942">Save ' + money(p.save) + ' vs. buying separately</div>' : '') + '</div>'
       + '<button type="button" class="x" data-close aria-label="Close">×</button></div>'
       + '<p style="margin:14px 0 10px;font-size:14px;line-height:1.5;color:#3B4658">' + esc(p.body) + '</p>'
       + '<ul class="pts">' + p.pts.map(function (t) { return '<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A35C8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' + esc(t) + '</li>'; }).join('') + '</ul>'
@@ -347,6 +378,7 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
   $('fullsite').addEventListener('click', function () { try { sessionStorage.setItem('ltc-view', 'full'); } catch (x) {} });
 
   renderTabs(); renderPanel(); renderBar(); renderFaq();
+  ltcProducts(applyProducts);
 })();
 </script>
 </body>
