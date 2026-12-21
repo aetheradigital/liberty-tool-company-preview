@@ -5,6 +5,7 @@ const http = require("node:http");
 const crypto = require("node:crypto");
 const BP = require("./calendar-blueprint");
 const HL = require("./highlevel");
+const PORTAL = require("./portal");
 const { provision, V: PROVISION_V } = require("./calendar-provision");
 const MEETING = Object.fromEntries(BP.MEETINGS.map((m) => [m.key, m]));
 const CAL_PROVISION = (process.env.CAL_PROVISION || "off").toLowerCase(); // off | check | apply
@@ -654,6 +655,7 @@ async function route(req, res) {
     if (out.status === 201) {
       bookingMail(target, b, out, source); // fire and forget; the booking already exists
       if (source !== "portal") {
+        PORTAL.fromWebsiteBooking({ uid: out.body.uid, start: out.body.start, target, b, utm: bookingUtm(b) }).catch((e) => console.warn("[portal]", e.message));
         const when = out.body.start ? new Date(out.body.start).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: SALES_TZ }) + " PT" : "";
         HL.fromWebsiteBooking({ meetingKey: target.key, meetingTitle: (target.meeting && target.meeting.title) || "Website Outreach", when, b, utm: bookingUtm(b) });
       }
@@ -686,6 +688,7 @@ async function route(req, res) {
     const ok = await sendSalesMail(`Website: ${form}${name ? " · " + name : ""}`, form, rows, email);
     console.log(`[lead] ${form} ${ok ? "emailed" : "NOT emailed"}`);
     HL.fromWebsiteForm({ form, fields, utm: b && b.utm, page: b && b.page });
+    PORTAL.fromWebsiteForm({ form, fields, utm: b && b.utm, page: b && b.page }).catch((e) => console.warn("[portal]", e.message));
     return send(req, res, ok ? 200 : 502, ok ? { ok: true } : { error: "We couldn't send that. Please call or text 626-339-5555." });
   }
 
@@ -760,6 +763,7 @@ async function route(req, res) {
     const p = event.payload || {};
     console.log("[cal webhook]", event.triggerEvent, p.type || "-", p.uid || "-", (p.metadata && p.metadata.source) || "-");
     highLevelFromBooking(event); // no-op until HIGHLEVEL_TOKEN + HIGHLEVEL_LOCATION_ID are set
+    if (CAL_WEBHOOK_SECRET) PORTAL.fromCalEvent(event, BP.MEETINGS, WEBSITE_EVENT.slug).catch((e) => console.warn("[portal]", e.message)); // signed events only
     return send(req, res, 200, { received: true });
   }
 
