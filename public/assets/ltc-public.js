@@ -44,26 +44,135 @@
     svg.appendChild(g);
   }
 
+  // The search box stays put; only the stores under it change when a state is picked.
+  function results(el) {
+    var shown = dealers.filter(function (d) { return !pickState || d.state === pickState; });
+    el.querySelector('.ltcd-res').innerHTML = shown.length ? '<ul class="ltcd-list">' + shown.map(function (d) {
+      var maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([d.name, d.address, d.city, d.state, d.zip].filter(Boolean).join(', '));
+      return '<li><b>' + esc(d.name) + '</b><span>' + esc([d.address, [d.city, d.state].filter(Boolean).join(', ') + ' ' + (d.zip || '')].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="ltcd-act"><a href="' + maps + '" target="_blank" rel="noopener">Directions</a>' + (d.phone ? '<a href="tel:' + esc(d.phone.replace(/[^\d+]/g, '')) + '">' + esc(d.phone) + '</a>' : '') + (d.website ? '<a href="' + esc(d.website) + '" target="_blank" rel="noopener">Website</a>' : '') + '</span></li>';
+    }).join('') + '</ul>' : '';
+    var sel = el.querySelector('select');
+    if (sel && sel.value !== pickState) sel.value = pickState;
+  }
+
   function list() {
     var el = document.querySelector('[data-ltc-dealers]');
     if (!el || dealers === null) return;
+    if (el.getAttribute('data-filled') && el.querySelector('.ltcd-res')) { results(el); return; }
     var states = {};
     dealers.forEach(function (d) { if (d.state) states[d.state] = (states[d.state] || 0) + 1; });
     var keys = Object.keys(states).sort(function (a, b) { return (STATES[a] || a) < (STATES[b] || b) ? -1 : 1; });
-    var shown = dealers.filter(function (d) { return !pickState || d.state === pickState; });
     el.setAttribute('data-filled', '1');
     el.innerHTML = '<div class="ltcd-head"><div><div class="ltcd-eb">Find A Dealer</div><h3>' + (dealers.length ? 'Buy It Local.' : 'Dealers Coming Soon.') + '</h3>' +
-      '<p>' + (dealers.length ? dealers.length + (dealers.length === 1 ? ' store carries' : ' stores carry') + ' LTC tools. Yellow pins on the map are dealers.' : 'Our first dealers are being added now. Want to carry LTC tools? Book a call on the dealer page.') + '</p></div>' +
-      (keys.length ? '<label class="ltcd-sel"><span>State</span><select><option value="">All states</option>' + keys.map(function (k) { return '<option value="' + k + '"' + (k === pickState ? ' selected' : '') + '>' + esc(STATES[k] || k) + ' (' + states[k] + ')</option>'; }).join('') + '</select></label>' : '') + '</div>' +
-      (shown.length ? '<ul class="ltcd-list">' + shown.map(function (d) {
-        var maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([d.name, d.address, d.city, d.state, d.zip].filter(Boolean).join(', '));
-        return '<li><b>' + esc(d.name) + '</b><span>' + esc([d.address, [d.city, d.state].filter(Boolean).join(', ') + ' ' + (d.zip || '')].filter(Boolean).join(' · ')) + '</span>' +
-          '<span class="ltcd-act"><a href="' + maps + '" target="_blank" rel="noopener">Directions</a>' + (d.phone ? '<a href="tel:' + esc(d.phone.replace(/[^\d+]/g, '')) + '">' + esc(d.phone) + '</a>' : '') + (d.website ? '<a href="' + esc(d.website) + '" target="_blank" rel="noopener">Website</a>' : '') + '</span></li>';
-      }).join('') + '</ul>' : '') +
+      '<p>' + (dealers.length ? dealers.length + (dealers.length === 1 ? ' store carries' : ' stores carry') + ' LTC tools. Yellow pins on the map are dealers.' : 'Our first dealers are being added now. Want to carry LTC tools? Book a call on the dealer page.') + '</p></div></div>' +
+      (keys.length ? '<label class="ltcd-sel"><span>State</span><select data-ltc-menu><option value="">All states</option>' + keys.map(function (k) { return '<option value="' + k + '">' + esc(STATES[k] || k) + ' (' + states[k] + ')</option>'; }).join('') + '</select></label>' : '') +
+      '<div class="ltcd-res" aria-live="polite"></div>' +
       '<p class="ltcd-cta"><a href="/dealers/">Carry LTC tools in your store →</a></p>';
+    results(el);
     var sel = el.querySelector('select');
-    if (sel) sel.addEventListener('change', function () { pickState = sel.value; list(); });
+    if (sel) sel.addEventListener('change', function () { pickState = sel.value; results(el); });
   }
+
+  /* State menus. A browser draws its own <select> menu over or above the box when the screen is short,
+     so on computers any <select data-ltc-menu> gets a menu that always opens under the box and fits the
+     room below it. Phones and tablets keep their built-in picker. The <select> still holds the value. */
+  var menu = null;
+  var MENU_MAX = 340, MENU_MIN = 220, HEADER = 96;
+  var fine = function () { return window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches; };
+  function closeMenu(refocus) {
+    if (!menu) return;
+    var m = menu; menu = null;
+    m.box.remove();
+    m.sel.removeAttribute('aria-expanded');
+    if (refocus && m.sel.isConnected) m.sel.focus({ preventScroll: true });
+  }
+  function placeMenu(scroll) {
+    var r = menu.sel.getBoundingClientRect(), room = window.innerHeight - r.bottom - 16;
+    var want = Math.min(MENU_MAX, menu.full), need = 0;
+    if (scroll && room < Math.min(want, MENU_MIN)) need = Math.max(0, Math.min(Math.min(want, MENU_MIN) - room, r.top - HEADER));
+    menu.box.style.left = (r.left + window.scrollX) + 'px';
+    menu.box.style.top = (r.bottom + window.scrollY + 4) + 'px';
+    menu.box.style.width = r.width + 'px';
+    menu.box.style.maxHeight = Math.max(96, Math.min(want, room + need)) + 'px';
+    if (need) window.scrollBy({ top: need });
+  }
+  function markOption(i) {
+    var kids = menu.box.children;
+    if (kids[menu.on]) kids[menu.on].classList.remove('on');
+    menu.on = Math.max(0, Math.min(kids.length - 1, i));
+    var o = kids[menu.on];
+    o.classList.add('on');
+    menu.box.setAttribute('aria-activedescendant', o.id);
+    if (o.offsetTop < menu.box.scrollTop) menu.box.scrollTop = o.offsetTop - 6;
+    else if (o.offsetTop + o.offsetHeight > menu.box.scrollTop + menu.box.clientHeight) menu.box.scrollTop = o.offsetTop + o.offsetHeight - menu.box.clientHeight + 6;
+  }
+  function pickOption() {
+    var sel = menu.sel, v = sel.options[menu.on].value, changed = v !== sel.value;
+    closeMenu(true);
+    if (!changed || !sel.isConnected) return;
+    sel.value = v;
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function openMenu(sel) {
+    closeMenu();
+    var box = document.createElement('div'), lab = sel.closest('label');
+    box.className = 'ltc-menu'; box.tabIndex = -1;
+    box.setAttribute('role', 'listbox');
+    box.setAttribute('aria-label', sel.getAttribute('aria-label') || (lab && lab.firstChild ? lab.firstChild.textContent.trim() : 'State'));
+    Array.prototype.forEach.call(sel.options, function (o, i) {
+      var d = document.createElement('div');
+      d.id = 'ltc-menu-' + i; d.textContent = o.textContent;
+      d.setAttribute('role', 'option'); d.setAttribute('aria-selected', i === sel.selectedIndex ? 'true' : 'false');
+      box.appendChild(d);
+    });
+    document.body.appendChild(box);
+    menu = { sel: sel, box: box, on: -1, full: box.scrollHeight + 2, typed: '', at: 0 };
+    sel.setAttribute('aria-expanded', 'true');
+    placeMenu(true);
+    markOption(sel.selectedIndex);
+    box.focus({ preventScroll: true });
+    var row = function (e) { return Array.prototype.indexOf.call(box.children, e.target.closest('[role="option"]')); };
+    box.addEventListener('mousemove', function (e) { var i = row(e); if (menu && i >= 0 && i !== menu.on) markOption(i); });
+    box.addEventListener('mousedown', function (e) { if (row(e) >= 0) e.preventDefault(); });
+    box.addEventListener('click', function (e) { var i = row(e); if (menu && i >= 0) { markOption(i); pickOption(); } });
+    box.addEventListener('blur', function () { if (menu && menu.box === box) closeMenu(); });
+    box.addEventListener('keydown', function (e) {
+      if (!menu || e.ctrlKey || e.metaKey || e.altKey) return;
+      var k = e.key, last = box.children.length - 1;
+      if (Date.now() - menu.at > 900) menu.typed = '';
+      if (k === 'Tab') { closeMenu(true); return; }
+      if (k === 'Escape') closeMenu(true);
+      else if (k === 'Enter' || (k === ' ' && !menu.typed)) pickOption();
+      else if (k === 'ArrowDown') markOption(menu.on + 1);
+      else if (k === 'ArrowUp') markOption(menu.on - 1);
+      else if (k === 'PageDown') markOption(menu.on + 8);
+      else if (k === 'PageUp') markOption(menu.on - 8);
+      else if (k === 'Home') markOption(0);
+      else if (k === 'End') markOption(last);
+      else if (k.length === 1) {
+        menu.typed += k.toLowerCase(); menu.at = Date.now();
+        for (var i = 0; i <= last; i++) if (box.children[i].textContent.toLowerCase().indexOf(menu.typed) === 0) { markOption(i); break; }
+      } else return;
+      e.preventDefault(); e.stopPropagation();
+    });
+  }
+  var menuSelect = function (e) { return e.target && e.target.closest && e.target.closest('select[data-ltc-menu]'); };
+  document.addEventListener('mousedown', function (e) {
+    var sel = menuSelect(e);
+    if (menu && !menu.box.contains(e.target) && sel !== menu.sel) closeMenu();
+    if (!sel || e.button || !fine()) return;
+    e.preventDefault();
+    if (menu) closeMenu(true); else openMenu(sel);
+  });
+  document.addEventListener('keydown', function (e) {
+    var sel = menuSelect(e);
+    if (!sel || menu || !fine() || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openMenu(sel); }
+  });
+  window.addEventListener('resize', function () { if (menu) placeMenu(false); });
+  window.addEventListener('scroll', function () { if (menu && menu.sel.getBoundingClientRect().bottom < HEADER) closeMenu(); }, { passive: true });
 
   function verse() {
     if (!today || !today.verse) return;
@@ -77,6 +186,7 @@
   }
 
   function paint() {
+    if (menu && !menu.sel.isConnected) closeMenu();
     pins();
     var el = document.querySelector('[data-ltc-dealers]');
     if (el && !el.getAttribute('data-filled')) list();
@@ -85,7 +195,7 @@
 
   get('/api/public/dealers').then(function (r) { dealers = r && r.dealers ? r.dealers : []; paint(); });
   get('/api/public/today').then(function (r) { today = r; paint(); });
-  // Pages built by the site runtime can re-render; put the pins and lists back if that happens.
-  var t = null;
-  new MutationObserver(function () { clearTimeout(t); t = setTimeout(paint, 120); }).observe(document.documentElement, { childList: true, subtree: true });
+  // Pages built by the site runtime can re-render, which empties the pins and lists. Put them back before
+  // the screen is drawn: the store list sits mid-page, so a gap would make everything under it jump.
+  new MutationObserver(paint).observe(document.documentElement, { childList: true, subtree: true });
 })();
