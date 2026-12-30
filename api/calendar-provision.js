@@ -271,13 +271,21 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
           if (!apply) log(`[provision] would rename workflow ${w.was} to ${w.name}`);
           else {
             const ids = (w.eventKeys || []).map((k) => report.meetings[k] && report.meetings[k].id).filter(Boolean);
-            let err = null;
-            for (const tpl of [null, "completed", "reminder"]) {
-              const steps = tpl ? w.steps.map((st) => { const { skipNoShowAttendees, ...rest } = st; return { ...rest, template: tpl }; }) : w.steps;
+            // Cal.com wants each step's own id when a workflow is changed, and refuses the "custom" template on some triggers.
+            const path = `/organizations/${orgId}/teams/${team.id}/workflows/${have.id}`;
+            let now = have, err = null;
+            try { now = (await cal(path, { version: V.workflows })).data || have; } catch (e) { log(`[provision] couldn't read workflow ${have.id}: ${e.message}`); }
+            const old = now.steps || [], withIds = (tpl) => w.steps.map((st, i) => {
+              const { skipNoShowAttendees, ...rest } = st;
+              return { ...(old[i] && old[i].id ? { id: old[i].id } : {}), ...(tpl ? { ...rest, template: tpl } : st) };
+            });
+            const activation = { isActiveOnAllEventTypes: false, activeOnEventTypeIds: ids };
+            const same = old[0] && old[0].template;
+            for (const body of [{ name: w.name, trigger: w.trigger, activation, steps: withIds(null) }, ...[same, "completed", "reminder"].filter(Boolean).map((t) => ({ name: w.name, trigger: w.trigger, activation, steps: withIds(t) }))]) {
               try {
-                await cal(`/organizations/${orgId}/teams/${team.id}/workflows/${have.id}`, { method: "PATCH", version: V.workflows, body: { name: w.name, activation: { isActiveOnAllEventTypes: false, activeOnEventTypeIds: ids }, trigger: w.trigger, steps } });
-                log(`[provision] renamed workflow ${w.was} to ${w.name} (template: ${tpl || "as designed"})`); err = null; break;
-              } catch (e) { err = e; if (e.status && e.status !== 403 && e.status !== 400) break; }
+                await cal(path, { method: "PATCH", version: V.workflows, body });
+                log(`[provision] renamed workflow ${w.was} to ${w.name} (template: ${body.steps[0].template})`); err = null; break;
+              } catch (e) { err = e; log(`[provision] workflow ${have.id} refused: ${e.message} ${JSON.stringify(e.details || "").slice(0, 600)}`); if (e.status && e.status !== 403 && e.status !== 400) break; }
             }
             if (err) fail(`rename workflow ${w.was}`, err);
           }

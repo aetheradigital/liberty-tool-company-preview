@@ -90,6 +90,7 @@ async function cal(path, { method = "GET", version, body } = {}) {
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     const err = new Error(data?.error?.message || `Cal.com error ${r.status}`);
+    err.details = data?.error?.details || data?.message;
     err.status = r.status;
     throw err;
   }
