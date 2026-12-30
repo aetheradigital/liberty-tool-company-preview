@@ -13,6 +13,8 @@ Static preview of libertytoolcompany.com and the launch materials, for client re
 
 **Products come from the LTC Admin.** `public/assets/ltc-products.js` reads the portal's public product list (`/api/public/products` on partner.libertytoolcompany.com; the test portal for previews) and the website, `/m/` and the landing pages update names, retail prices, text, photos, kit savings, and hidden or new products from it. Edit products in Admin → Products, not here. The lists in the pages are the starting copy and the fallback if the portal can't be reached. `llms.txt` and page descriptions still hold fixed prices: update them by hand when prices change.
 
+**Affiliate links.** `public/assets/ltc-ref.js` remembers which affiliate sent a visitor (`?ref=<code>`) and adds their code to every link and checkout that goes to Shopify. The portal reads it from the order and works out the commission. Every page with products loads it. Code that sends people to Shopify must pass the address through `ltcRef.url()`, or that sale can't be credited. thetapecaddy.com can use the same file with one line: `<script src="https://libertytoolcompany.com/assets/ltc-ref.js" defer></script>`.
+
 Plain HTML, no build step. `public/runtime.js` renders each page's template and runs the interactive pieces. Forms, booking, Quote List and checkout are front-end only until wired to HighLevel and Shopify.
 
 Deploy: Render static site, publish directory `public`.

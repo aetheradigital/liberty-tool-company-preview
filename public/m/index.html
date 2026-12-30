@@ -195,7 +195,7 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
   <div>Text Or Call 24/7 · <a href="tel:6263395555">(626) 339-5555</a></div>
   <div><a href="mailto:sales@libertytoolcompany.com">sales@libertytoolcompany.com</a></div>
   <div>712 W. Cienega Ave, Unit A, San Dimas, CA 91773</div>
-  <div style="margin-top:6px"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/ambassador-terms/">Ambassador Terms</a> · <a href="/?full=1" id="fullsite">Full Site</a></div>
+  <div style="margin-top:6px"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/ambassador-terms/">Ambassador Terms</a> · <a href="https://affiliate.libertytoolcompany.com/">Affiliate Login</a> · <a href="/?full=1" id="fullsite">Full Site</a></div>
 </footer>
 
 <div class="bar"><div class="wrap">
@@ -206,6 +206,7 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-hidden="true"><div class="wrap" id="sheetBody"></div></div>
 
+<script src="/assets/ltc-ref.js"></script>
 <script src="/assets/ltc-products.js"></script>
 <script>
 (function () {
@@ -240,7 +241,7 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
     ['What Tape Do I Use With It?', 'The same blue masking tape your crew already uses. Load the roll, set the caddy against the wall and roll.'],
     ['Where Do Orders Ship From?', 'Every order ships from our shop at 712 W. Cienega Ave, Unit A, San Dimas, CA 91773, to all 50 states and internationally.'],
     ['Can My Store Or Company Get Partner Pricing?', 'Yes. Dealers, distributors and company accounts buy at partner pricing. Tap Distributors or Enterprise above, or text 626-339-5555.'],
-    ['How Do I Become An Ambassador?', 'Join the Ambassadors program and get your own link. You earn $10 for every eligible Tape Caddy, $3.50 for every LTC trowel or Patch Hawk and $7.50 for every Broadcast Strap sold through your link, paid monthly. Program terms apply.']
+    ['How Do I Become An Ambassador?', 'Join the Ambassadors program and get your own link. You earn $10 for every eligible Tape Caddy, $5 for every LTC trowel or Patch Hawk and $10 for every Broadcast Strap sold through your link, paid monthly. Program terms apply.']
   ];
   var byId = {}; P.forEach(function (p) { byId[p.id] = p; });
   var CART_KEY = 'ltc-cart-v1';
@@ -354,7 +355,8 @@ footer{padding:22px 20px calc(110px + env(safe-area-inset-bottom));text-align:ce
     var parts = ids.map(function (id) { return VARIANTS[id] + ':' + state.cart[id]; });
     track('begin_checkout', { value: totals().t, currency: 'USD', page: 'mobile' });
     var q = ''; try { var u = new URLSearchParams(location.search), keep = new URLSearchParams(); u.forEach(function (v, k) { if (/^utm_|^gclid$|^fbclid$/.test(k)) keep.append('attributes[' + k + ']', v); }); q = keep.toString(); } catch (e) {}
-    location.href = SHOP_URL + '/cart/' + parts.join(',') + (q ? '?' + q : '');
+    var to = SHOP_URL + '/cart/' + parts.join(',') + (q ? '?' + q : '');
+    location.href = window.ltcRef ? ltcRef.url(to) : to;
   }
 
   document.addEventListener('click', function (e) {

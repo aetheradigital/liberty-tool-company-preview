@@ -37,13 +37,14 @@
     return fetch(SHOP_URL + '/products/' + h + '.js').then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { var v = j && j.variants && (j.variants.filter(function (x) { return x.available; })[0] || j.variants[0]); return v ? { id: v.id } : null; });
   }
+  function viaRef(u) { return window.ltcRef ? ltcRef.url(u) : u; } // an affiliate's code, when one sent them (ltc-ref.js)
   function checkoutUrl(lines) {
     var path = lines.map(function (l) { return l.id + ':' + l.qty; }).join(',');
     var p = new URLSearchParams();
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { if (utm[k]) p.set('attributes[' + k + ']', utm[k]); });
     p.set('attributes[landing_page]', utm.landing || location.pathname);
     if (utm.utm_source) p.set('ref', utm.utm_source);
-    return SHOP_URL + '/cart/' + path + '?' + p.toString();
+    return viaRef(SHOP_URL + '/cart/' + path + '?' + p.toString());
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-buy]'); if (!b) return;
@@ -56,7 +57,7 @@
       return Promise.all(items.map(function (i) { return v[i.h] && v[i.h].id ? { id: v[i.h].id } : viaShopify(i.h).catch(function () { return null; }); }));
     }).then(function (found) {
       if (found.every(Boolean)) { location.href = checkoutUrl(found.map(function (f, n) { return { id: String(f.id).replace(/\D/g, ''), qty: items[n].qty }; })); return; }
-      location.href = SHOP_URL + '/products/' + items[0].h; // last resort: the product page
+      location.href = viaRef(SHOP_URL + '/products/' + items[0].h); // last resort: the product page
     }).catch(function () { b.disabled = false; b.innerHTML = label; alert("We couldn't open checkout. Text or call 626-339-5555 and we'll get you set up."); });
   });
 
