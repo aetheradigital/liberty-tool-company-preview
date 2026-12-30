@@ -66,7 +66,7 @@ section{padding:72px 0 0}
 .card p{margin:0;color:#3B4658}
 .num{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:15px;color:#B31942;margin-bottom:8px}
 .prod{padding:0;overflow:hidden;display:flex;flex-direction:column}
-.prod img{aspect-ratio:1;object-fit:cover;width:100%}
+.prod img{aspect-ratio:1;object-fit:cover;width:100%;height:auto}
 .prod .in{padding:18px 20px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
 .prod .price{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:24px;color:#0A35C8}
 .prod .save{font-size:13px;font-weight:700;color:#B31942}
