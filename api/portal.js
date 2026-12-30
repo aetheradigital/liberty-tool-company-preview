@@ -45,7 +45,7 @@ async function fromWebsiteForm({ form, fields, utm, page }) {
   return ok;
 }
 
-const MEETING_TYPE = { installer: "subcontractor", dealer: "distributor", enterprise: "enterprise", ambassador: "affiliate" };
+const MEETING_TYPE = { installer: "subcontractor", dealer: "distributor", enterprise: "enterprise", affiliate: "affiliate" };
 async function sendBooking(triggerEvent, p) {
   const raw = JSON.stringify({ triggerEvent, payload: p });
   return post("/api/crm/cal-webhook", raw, { "X-Cal-Signature-256": crypto.createHmac("sha256", KEY()).update(raw).digest("hex") });
@@ -69,7 +69,7 @@ async function fromWebsiteBooking({ uid, start, target, b, utm }) {
 // Only the public sales meetings: partner, affiliate, hiring and finance calls aren't leads.
 async function fromCalEvent(event, meetings, websiteSlug) {
   if (!enabled() || !["BOOKING_CREATED", "BOOKING_RESCHEDULED", "BOOKING_CANCELLED"].includes(event.triggerEvent)) return false;
-  const p = event.payload || {}, m = meetings.find((x) => x.slug === p.type);
+  const p = event.payload || {}, m = meetings.find((x) => x.slug === p.type || (x.was && x.was === p.type));
   if (!(m && m.audience === "website") && p.type !== websiteSlug) return false;
   const company = p.metadata && p.metadata.company;
   const ok = await sendBooking(event.triggerEvent, { ...p, title: m ? m.title : p.title, ltcClientType: m ? MEETING_TYPE[m.key] : typeOf(String((p.metadata && p.metadata.topic) || "")), responses: { ...(p.responses || {}), ...(company ? { company } : {}) } });

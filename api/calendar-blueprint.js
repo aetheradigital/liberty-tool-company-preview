@@ -33,7 +33,7 @@ const TEAMS = [
     key: "sales",
     name: "LTC Sales",
     slug: "ltc-sales",
-    bio: "Liberty Tool Company sales: installers, dealers, company accounts, ambassadors and partner accounts.",
+    bio: "Liberty Tool Company sales: installers, dealers, company accounts, affiliates and partner accounts.",
     roster: "Brandon Szymanski (front line), territory reps",
   },
   {
@@ -106,16 +106,17 @@ const MEETINGS = [
     description: "Equip every location and crew: volume pricing, POs, vendor setup, store lists and drop-ship.",
   },
   {
-    key: "ambassador",
+    key: "affiliate",
     team: "sales",
-    slug: "ambassador-welcome-call",
-    title: "Ambassador Welcome Call",
+    slug: "affiliate-welcome-call",
+    was: "ambassador-welcome-call", // its address in Cal.com before the rename; provisioning renames it in place
+    title: "Affiliate Welcome Call",
     length: 20,
     hidden: false,
     audience: "website",
-    topic: "Ambassador",
+    topic: "Affiliate",
     locations: VIDEO_OR_CALL,
-    description: "Join the Ambassador program: your link, commissions, payouts and content tips.",
+    description: "Join the affiliate program: your link, commissions, payouts and content tips.",
   },
   // ----- Sales: portals -----
   {
@@ -152,15 +153,16 @@ const MEETINGS = [
     description: "Displays, planograms and opening orders for a new location. Tell us in the notes if you want us on site.",
   },
   {
-    key: "ambassador-check-in",
+    key: "affiliate-check-in",
     team: "sales",
-    slug: "ambassador-check-in",
-    title: "Ambassador Check-In",
+    slug: "affiliate-check-in",
+    was: "ambassador-check-in",
+    title: "Affiliate Check-In",
     length: 20,
     hidden: true,
     audience: "affiliate",
     locations: VIDEO_OR_CALL,
-    description: "Links, content, sales and payouts. For LTC Ambassadors.",
+    description: "Links, content, sales and payouts. For LTC affiliates.",
   },
   {
     key: "store-demo",
@@ -240,7 +242,7 @@ const MEETINGS = [
     hidden: true,
     audience: "affiliate",
     locations: CALL_OR_VIDEO,
-    description: "Commission statements and payouts for Ambassadors and sales reps.",
+    description: "Commission statements and payouts for affiliates and sales reps.",
   },
   // ----- Hiring -----
   {
@@ -336,8 +338,9 @@ const noShow = (sender, rebook) => ({
   ],
 });
 
-const followUp = (name, sender, subject, body, eventKeys) => ({
+const followUp = (name, sender, subject, body, eventKeys, was) => ({
   name,
+  was, // the name it had in Cal.com, when it has been renamed
   eventKeys, // resolved to event type IDs by the provisioner; omitted = all of the team's meetings
   trigger: { type: "afterEvent", offset: { value: 2, unit: "hour" } },
   steps: [
@@ -387,18 +390,19 @@ const WORKFLOWS = {
       ["enterprise"]
     ),
     followUp(
-      "Follow-Up: Ambassador",
+      "Follow-Up: Affiliate",
       SENDER,
-      "Welcome To The LTC Ambassador Program",
-      `<p>Great talking with you. Here's what happens next:</p><ul><li>Read the <a href="https://libertytoolcompany.com/ambassador-terms/">Ambassador terms</a>.</li><li>We'll send your personal link and code.</li><li>Post your work with the tools and earn on every eligible sale, paid monthly.</li></ul>`,
-      ["ambassador"]
+      "Welcome To The LTC Affiliate Program",
+      `<p>Great talking with you. Here's what happens next:</p><ul><li>Read the <a href="https://libertytoolcompany.com/affiliate-terms/">affiliate terms</a>.</li><li>We'll send your personal link and code.</li><li>Post your work with the tools and earn on every eligible sale, paid monthly.</li></ul>`,
+      ["affiliate"],
+      "Follow-Up: Ambassador"
     ),
     followUp(
       "Follow-Up: Partner And Rep Meetings",
       SENDER,
       "Recap: {EVENT_NAME}",
       `<p>Thanks for meeting with us for <b>{EVENT_NAME}</b>. We'll send a short recap and anything we owe you within one business day. You can also find documents, orders and messages in your LTC portal.</p>`,
-      ["account-review", "reorder-planning", "store-rollout", "ambassador-check-in", "store-demo", "rep-check-in"]
+      ["account-review", "reorder-planning", "store-rollout", "affiliate-check-in", "store-demo", "rep-check-in"]
     ),
   ],
   training: [

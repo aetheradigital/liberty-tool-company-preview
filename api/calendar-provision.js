@@ -1,10 +1,13 @@
 // Creates LTC's Cal.com teams, meetings, workflows and webhook from calendar-blueprint.js.
-// Idempotent: anything that already exists (matched by slug or name) is left alone.
+// Idempotent: anything that already exists (matched by slug or name) is left alone, except renames:
+// a meeting or workflow whose blueprint has `was` is renamed in place, and descriptions still using the old word are updated.
 //
 // Run on Render by setting CAL_PROVISION=check (report only) or CAL_PROVISION=apply,
 // then read the "[provision]" lines in the logs. Set it back to "off" afterwards.
 
 const BP = require("./calendar-blueprint");
+
+const OLD_WORD = /ambassador/i; // the affiliate program's name before Dec 30, 2026
 
 const V = {
   eventTypes: "2026-06-12",
@@ -83,6 +86,13 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
       } catch (e) {
         fail(`team ${t.slug}`, e);
       }
+    }
+    if (team && OLD_WORD.test(team.bio || "")) {
+      if (!apply) log(`[provision] would update the description of team ${t.slug}`);
+      else try {
+        await cal(`/organizations/${orgId}/teams/${team.id}`, { method: "PATCH", body: { bio: t.bio } });
+        log(`[provision] updated the description of team ${t.slug}`);
+      } catch (e) { fail(`update team ${t.slug}`, e); }
     }
     report.teams[t.key] = team ? { id: team.id, slug: t.slug, existed: !!teams.find((x) => x.slug === t.slug) } : { missing: true, slug: t.slug };
   }
@@ -174,8 +184,15 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
   }
   for (const m of BP.MEETINGS) {
     const team = report.teams[m.team];
-    let ev = (eventsByTeam[m.team] || []).find((x) => x.slug === m.slug);
+    let ev = (eventsByTeam[m.team] || []).find((x) => x.slug === m.slug || (m.was && x.slug === m.was));
     const existed = !!ev;
+    if (ev && ((m.was && ev.slug === m.was) || OLD_WORD.test(`${ev.title || ""} ${ev.description || ""}`))) {
+      if (!apply) log(`[provision] would rename meeting ${m.team}/${ev.slug} to ${m.slug}`);
+      else try {
+        await cal(`/organizations/${orgId}/teams/${team.id}/event-types/${ev.id}`, { method: "PATCH", version: V.eventTypes, body: { title: m.title, slug: m.slug, description: m.description } });
+        log(`[provision] renamed meeting ${m.team}/${ev.slug} to ${m.slug}`);
+      } catch (e) { fail(`rename meeting ${ev.slug}`, e); }
+    }
     if (!ev && apply && team.id) {
       try {
         ev = (await cal(`/organizations/${orgId}/teams/${team.id}/event-types`, {
@@ -248,8 +265,23 @@ async function provision(cal, { mode = "check", webhookUrl, webhookSecret, log =
       .map((m) => report.meetings[m.key] && report.meetings[m.key].id)
       .filter(Boolean);
     for (const w of wanted) {
-      const have = existing.find((x) => x.name === w.name);
+      const have = existing.find((x) => x.name === w.name) || (w.was && existing.find((x) => x.name === w.was));
       if (have) {
+        if (w.was && have.name === w.was) {
+          if (!apply) log(`[provision] would rename workflow ${w.was} to ${w.name}`);
+          else {
+            const ids = (w.eventKeys || []).map((k) => report.meetings[k] && report.meetings[k].id).filter(Boolean);
+            let err = null;
+            for (const tpl of [null, "completed", "reminder"]) {
+              const steps = tpl ? w.steps.map((st) => { const { skipNoShowAttendees, ...rest } = st; return { ...rest, template: tpl }; }) : w.steps;
+              try {
+                await cal(`/organizations/${orgId}/teams/${team.id}/workflows/${have.id}`, { method: "PATCH", version: V.workflows, body: { name: w.name, activation: { isActiveOnAllEventTypes: false, activeOnEventTypeIds: ids }, trigger: w.trigger, steps } });
+                log(`[provision] renamed workflow ${w.was} to ${w.name} (template: ${tpl || "as designed"})`); err = null; break;
+              } catch (e) { err = e; if (e.status && e.status !== 403 && e.status !== 400) break; }
+            }
+            if (err) fail(`rename workflow ${w.was}`, err);
+          }
+        }
         report.workflows[t.key][w.name] = { id: have.id, existed: true };
         continue;
       }

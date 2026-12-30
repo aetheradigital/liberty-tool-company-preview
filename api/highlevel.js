@@ -8,7 +8,7 @@
 //   contains "Distribut…" or "Dealer"  -> distributor / store leads (and enterprise, if no Enterprise pipeline)
 //   (LTC's account: Contractors, Distribution, Enterprise Big Box Retail, Affiliate Marketing)
 //   contains "Enterprise"              -> multi-location / company-account leads
-//   contains "Ambassador"              -> ambassador applications and calls
+//   contains "Affiliate"               -> affiliate applications and calls
 // The new opportunity goes in the first stage whose name matches the step (e.g. "Booked", "Applied"),
 // otherwise the pipeline's first stage. An open opportunity for the same contact in that pipeline is reused.
 
@@ -50,7 +50,7 @@ function pickPipeline(list, kind) {
   if (kind === "contractor") return by(/contractor|installer/i);
   if (kind === "distributor") return by(/distribut|dealer/i);
   if (kind === "enterprise") return by(/enterprise|multi.?location|company account/i) || by(/distribut|dealer/i);
-  if (kind === "ambassador") return by(/ambassador|affiliate/i);
+  if (kind === "affiliate") return by(/affiliate|ambassador/i);
   return null;
 }
 function pickStage(p, words) {
@@ -101,7 +101,7 @@ async function addTags(contactId, tags) {
 async function addNote(contactId, text) {
   if (text) await hl(`/contacts/${contactId}/notes`, { method: "POST", body: { body: String(text).slice(0, 5000) } });
 }
-// moveExisting: a booking moves an existing open opportunity (e.g. an ambassador who applied) to the booked stage.
+// moveExisting: a booking moves an existing open opportunity (e.g. an affiliate who applied) to the booked stage.
 async function openOpportunity(contactId, kind, stageWords, name, source, moveExisting) {
   const p = pickPipeline(await pipelines(), kind);
   if (!p) return null;
@@ -125,8 +125,8 @@ async function openOpportunity(contactId, kind, stageWords, name, source, moveEx
   return (j.opportunity && j.opportunity.id) || null;
 }
 
-const KIND_FOR_MEETING = { installer: "contractor", dealer: "distributor", enterprise: "enterprise", ambassador: "ambassador" };
-const LABEL = { contractor: "Contractor", distributor: "Distributor", enterprise: "Enterprise", ambassador: "Ambassador", retail: "Retail Shopper", candidate: "Job Candidate" };
+const KIND_FOR_MEETING = { installer: "contractor", dealer: "distributor", enterprise: "enterprise", affiliate: "affiliate", ambassador: "affiliate" };
+const LABEL = { contractor: "Contractor", distributor: "Distributor", enterprise: "Enterprise", affiliate: "Affiliate", retail: "Retail Shopper", candidate: "Job Candidate" };
 
 // A booking made from the website (main site, distributor pop-up, landing pages).
 async function fromWebsiteBooking({ meetingKey, meetingTitle, when, b, utm }) {
@@ -135,7 +135,7 @@ async function fromWebsiteBooking({ meetingKey, meetingTitle, when, b, utm }) {
     const email = String(b.email || "").trim();
     if (!email) return;
     let kind = KIND_FOR_MEETING[meetingKey] || "";
-    if (!kind) { const t = String(b.topic || ""); kind = /dealer|distributor/i.test(t) ? "distributor" : /enterprise|company|po\b/i.test(t) ? "enterprise" : /ambassador/i.test(t) ? "ambassador" : "contractor"; }
+    if (!kind) { const t = String(b.topic || ""); kind = /dealer|distributor/i.test(t) ? "distributor" : /enterprise|company|po\b/i.test(t) ? "enterprise" : /affiliate|ambassador/i.test(t) ? "affiliate" : "contractor"; }
     const st = stateCode(String(b.notes || "").split("\n").filter((l) => /state/i.test(l)).join(" "));
     const id = await upsertContact({ email, name: b.name, phone: b.phone, company: b.company || b.account, source: "Website booking" });
     if (!id) return;
@@ -155,7 +155,7 @@ async function fromWebsiteBooking({ meetingKey, meetingTitle, when, b, utm }) {
   }
 }
 
-// A website form that doesn't book (ambassador application, careers, data sheet, where-to-buy).
+// A website form that doesn't book (affiliate application, careers, data sheet, where-to-buy).
 async function fromWebsiteForm({ form, fields, utm, page }) {
   if (!enabled()) return;
   try {
@@ -164,9 +164,9 @@ async function fromWebsiteForm({ form, fields, utm, page }) {
     const phone = get(/phone|cell|mobile/i);
     if (!email && !phone) return; // HighLevel needs an email or a phone
     const name = get(/name/i);
-    const kind = /ambassador/i.test(form) ? "ambassador" : /job|career/i.test(form) ? "candidate" : /where to buy/i.test(form) ? "retail" : /data sheet/i.test(form) ? "contractor" : "";
+    const kind = /affiliate|ambassador/i.test(form) ? "affiliate" : /job|career/i.test(form) ? "candidate" : /where to buy/i.test(form) ? "retail" : /data sheet/i.test(form) ? "contractor" : "";
     const st = stateCode(fields.filter((f) => /state|city|location/i.test(f[0])).map((f) => f[1]).join(" "));
-    const formTag = /ambassador/i.test(form) ? "ambassador applied" : /job|career/i.test(form) ? "careers application" : /data sheet/i.test(form) ? "data sheet request" : /where to buy/i.test(form) ? "where to buy" : "website form";
+    const formTag = /affiliate|ambassador/i.test(form) ? "affiliate applied" : /job|career/i.test(form) ? "careers application" : /data sheet/i.test(form) ? "data sheet request" : /where to buy/i.test(form) ? "where to buy" : "website form";
     const body = { email: email || undefined, name, phone, source: `Website form: ${form}` };
     let id;
     if (email) id = await upsertContact(body);
@@ -175,7 +175,7 @@ async function fromWebsiteForm({ form, fields, utm, page }) {
     await addTags(id, [kind && `buyer-type: ${kind}`, formTag, ...sourceTags(utm), st && kind !== "candidate" && "territory: stallings", st === "PA" && kind !== "candidate" && "territory: check western pa"]);
     await addNote(id, [`Website form: ${form}`, page && `Page: ${page}`, ...fields.map((f) => `${f[0]}: ${f[1]}`)].join("\n"));
     let opp = null;
-    if (kind === "ambassador") opp = await openOpportunity(id, "ambassador", ["appl", "new"], `${name || email} · Ambassador`, "Website form");
+    if (kind === "affiliate") opp = await openOpportunity(id, "affiliate", ["appl", "new"], `${name || email} · Affiliate`, "Website form");
     console.log(`[highlevel] form "${form}" ${email || phone}: contact ${id}${opp ? ", opportunity " + opp : ""}`);
   } catch (e) {
     console.warn("[highlevel] form sync failed:", e.message);
@@ -188,7 +188,7 @@ async function fromCalEvent(event, meetings, teams) {
   const p = event.payload || {};
   const a = (p.attendees || [])[0] || {};
   if (!a.email) return;
-  const m = meetings.find((x) => x.slug === p.type) || null;
+  const m = meetings.find((x) => x.slug === p.type || (x.was && x.was === p.type)) || null;
   const team = m ? teams.find((t) => t.key === m.team) : null;
   const meta = p.metadata || {};
   const action = { BOOKING_CREATED: "booked", BOOKING_RESCHEDULED: "rescheduled", BOOKING_CANCELLED: "cancelled", MEETING_ENDED: "met", BOOKING_NO_SHOW_UPDATED: "no-show" }[event.triggerEvent];
@@ -210,7 +210,7 @@ async function check() {
     pipeCache = null;
     const list = await pipelines();
     const use = {};
-    for (const k of ["contractor", "distributor", "enterprise", "ambassador"]) {
+    for (const k of ["contractor", "distributor", "enterprise", "affiliate"]) {
       const p = pickPipeline(list, k);
       use[k] = p ? { pipeline: p.name, stages: (p.stages || []).map((s) => s.name) } : null;
     }

@@ -1,4 +1,4 @@
-/* Campaign landing pages (/contractors/, /dealers/, /ambassadors/, /bundles/) — shared styles */
+/* Campaign landing pages (/contractors/, /dealers/, /affiliates/, /bundles/) — shared styles */
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:#071A52;background:#F2F5FF;line-height:1.6;font-size:16px}
@@ -135,7 +135,7 @@ footer.ft a{color:#C9D6FF}
 .mcta .btn{width:100%}
 @media (max-width:700px){.mcta{display:block}body{padding-bottom:84px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-/* Ambassador earning models */
+/* Affiliate earning models */
 .amb-tiers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .amb-tier{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;font:inherit}
 .amb-tier b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:28px;line-height:1}

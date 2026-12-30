@@ -139,7 +139,7 @@
     load();
   });
 
-  // ---------- ambassador earnings illustration ----------
+  // ---------- affiliate earnings illustration ----------
   var rng = document.getElementById('amb-range');
   // $350 and $750 model buttons set the slider.
   Array.prototype.forEach.call(document.querySelectorAll('.amb-tier'), function (b) {

@@ -126,7 +126,7 @@ const TOPIC_WORDS = {
   "crew tools": ["crew", "installer", "contractor", "tool", "flooring", "myself"],
   "become a dealer": ["dealer", "retail", "store", "distribut", "stock", "resell", "supplier"],
   "company account / po": ["company", "enterprise", "account", "po", "business", "corporate", "purchas"],
-  ambassador: ["ambassador", "affiliate", "influencer", "creator", "partner"],
+  affiliate: ["affiliate", "ambassador", "influencer", "creator", "partner"],
 };
 function optionText(o) {
   return typeof o === "string" ? o : (o && (o.value || o.label)) || "";
@@ -312,7 +312,7 @@ async function loadMeetings(force) {
     const map = {};
     for (const m of BP.MEETINGS) {
       const teamSlug = BP.TEAMS.find((t) => t.key === m.team).slug;
-      const ev = items.find((e) => e.slug === m.slug && (!e.team || !e.team.slug || e.team.slug === teamSlug));
+      const ev = items.find((e) => (e.slug === m.slug || (m.was && e.slug === m.was)) && (!e.team || !e.team.slug || e.team.slug === teamSlug));
       if (ev) map[m.key] = ev.id;
     }
     meetingIds = map;
@@ -330,6 +330,7 @@ const WEBSITE_FALLBACK = (process.env.CAL_WEBSITE_FALLBACK || "off").toLowerCase
 
 async function bookingTarget(key, websiteFallback) {
   websiteFallback = websiteFallback && WEBSITE_FALLBACK;
+  key = { ambassador: "affiliate", "ambassador-check-in": "affiliate-check-in" }[key] || key; // names pages used before Dec 30, 2026
   const m = key && MEETING[key];
   if (m && m.audience !== "invite") {
     const id = (await loadMeetings())[key];
@@ -663,7 +664,7 @@ async function route(req, res) {
     return send(req, res, out.status, out.body);
   }
 
-  // Website forms (ambassador application, careers, data sheet, where-to-buy) -> email to sales
+  // Website forms (affiliate application, careers, data sheet, where-to-buy) -> email to sales
   // Body: { form, fields: [[label, value], ...], page?, utm?, website? (honeypot) }
   if (req.method === "POST" && pathname === "/api/forms/lead") {
     if (!originAllowed(req)) return send(req, res, 403, { error: "Origin not allowed" });

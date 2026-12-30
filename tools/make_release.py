@@ -5,7 +5,7 @@
 - Internal pages (admin, partner, sales rep and affiliate portal mockups, the approvals calendar,
   the ads page and old home page options) stay on the preview site and are left out of the release.
 - The reviews section is left out while it still holds placeholder quotes.
-- Google Tag Manager (GTM-N4DHV9J6) is added to the website, privacy, terms and ambassador-terms pages.
+- Google Tag Manager (GTM-N4DHV9J6) is added to the website, privacy, terms and affiliate-terms pages.
 - The home page is indexable: the preview's robots noindex tag is removed and a canonical URL is added.
   Portal, admin and other mockup pages keep their noindex tags.
 - Title, meta description, Open Graph/Twitter tags and Organization/WebSite JSON-LD are added to the home page.
@@ -104,7 +104,7 @@ def add_gtm(html):
 site = add_gtm(site)
 (pub / 'index.html').write_text(site)
 # Campaign landing pages get GTM too (they stay noindex: they're for ad traffic, not search)
-for page in ('privacy', 'terms', 'ambassador-terms', 'contractors', 'dealers', 'ambassadors', 'bundles'):
+for page in ('privacy', 'terms', 'affiliate-terms', 'contractors', 'dealers', 'affiliates', 'bundles'):
     p = pub / page / 'index.html'
     p.write_text(add_gtm(p.read_text()))
 # Mobile site (/m/): phones are sent here from the home page. Indexable like the home page,
@@ -126,7 +126,7 @@ today = datetime.date.today().isoformat()
 (pub / 'sitemap.xml').write_text(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + ''.join('  <url><loc>%s%s</loc><lastmod>%s</lastmod></url>\n' % (SITE_URL, path, today)
-              for path in ('/', '/privacy/', '/terms/', '/ambassador-terms/'))
+              for path in ('/', '/privacy/', '/terms/', '/affiliate-terms/'))
     + '</urlset>\n')
 (pub / 'llms.txt').write_text("""# Liberty Tool Company
 
@@ -147,7 +147,7 @@ Liberty Tool Company was founded by Dick Szymanski, a veteran, and his son Brand
 ## Pages
 
 - [Home](""" + SITE_URL + """/): products, Tape Caddy sizes and Crew Kits, Tool Finder, Installer Academy videos, dealer and company accounts, where we ship, FAQ
-- [Ambassador Terms](""" + SITE_URL + """/ambassador-terms/): Affiliate & Brand Ambassador program ($10 per eligible Tape Caddy, paid monthly)
+- [Affiliate Terms](""" + SITE_URL + """/affiliate-terms/): Affiliate program ($10 per eligible Tape Caddy, paid monthly)
 - [Privacy Policy](""" + SITE_URL + """/privacy/)
 - [Terms & Conditions](""" + SITE_URL + """/terms/)
 
